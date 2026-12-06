@@ -198,14 +198,16 @@ def morph_displacements(verts_xy, lm, fh):
 
 
 # ---------------------------------------------------------------- mesh
-def build_mesh(styled, alpha, dmap, lm, grid=180, relief=0.16, thickness=0.035):
+def build_mesh(styled, alpha, dmap, lm=None, grid=180, relief=0.16, thickness=0.035, keep_small=0.0):
     h, w = alpha.shape
     # tighten alpha, build rounded-edge falloff
     mask = alpha > 0.5
     mask = ndi.binary_opening(mask, iterations=1)
     lab, n = ndi.label(mask)
     if n > 1:
-        sizes = ndi.sum(mask, lab, range(1, n + 1)); mask = lab == (1 + int(np.argmax(sizes)))
+        sizes = ndi.sum(mask, lab, range(1, n + 1))
+        keep = [i + 1 for i, z_ in enumerate(sizes) if z_ >= max(sizes) * keep_small] if keep_small else [1 + int(np.argmax(sizes))]
+        mask = np.isin(lab, keep)
     mask = ndi.binary_fill_holes(mask)
     dist = ndi.distance_transform_edt(mask)
     rim = np.clip(dist / (0.035 * max(h, w)), 0, 1); rim = rim * rim * (3 - 2 * rim)
@@ -261,7 +263,7 @@ def build_mesh(styled, alpha, dmap, lm, grid=180, relief=0.16, thickness=0.035):
                 walls += [[a, b, b + n], [a, b + n, a + n]]
     walls = np.array(walls, np.int32)
     V = np.vstack([front, back]); UV = np.vstack([uv_f, uv_b]); Tr = np.vstack([tris, tb, walls])
-    md = morph_displacements(F, lm, lm[:, 1].max() - lm[:, 1].min())
+    md = morph_displacements(F, lm, lm[:, 1].max() - lm[:, 1].min()) if lm is not None else {}
     morphs = {}
     for name, disp in md.items():
         dd = np.vstack([disp * sc, np.zeros_like(disp)]).astype(np.float32)
@@ -317,6 +319,42 @@ def write_glb(path, V, UV, Tr, morphs, tex_png, name="TouchCharacter"):
         bufferViews=views, accessors=accs, buffers=[Buffer(byteLength=off[0])])
     gl.set_binary_blob(b"".join(blobs))
     gl.save_binary(path)
+
+
+def write_glb_multi(path, parts, extras=None):
+    """parts: list of (name, V, UV, Tr, png_bytes). One node+mesh+material per part (pose variants)."""
+    import pygltflib as g
+    from pygltflib import GLTF2, Scene, Node, Mesh, Primitive, Attributes, Accessor, BufferView, Buffer, Material, Texture, Image as GImg, Sampler, PbrMetallicRoughness, TextureInfo
+    blobs, views, accs, off = [], [], [], [0]
+
+    def add(data, target=None, **acc):
+        b = data.tobytes(); pad = (-len(b)) % 4
+        views.append(BufferView(buffer=0, byteOffset=off[0], byteLength=len(b), target=target))
+        blobs.append(b + b"\0" * pad); off[0] += len(b) + pad
+        accs.append(Accessor(bufferView=len(views) - 1, byteOffset=0, **acc)); return len(accs) - 1
+
+    nodes, meshes, mats, texs, imgs = [], [], [], [], []
+    for k, (name, V, UV, Tr, png) in enumerate(parts):
+        V = V.astype(np.float32); UV = UV.astype(np.float32); Tr = Tr.astype(np.uint32)
+        N = np.zeros_like(V); fn = np.cross(V[Tr[:, 1]] - V[Tr[:, 0]], V[Tr[:, 2]] - V[Tr[:, 0]])
+        for c in range(3): np.add.at(N, Tr[:, c], fn)
+        N = (N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)).astype(np.float32)
+        pos = add(V, 34962, componentType=5126, count=len(V), type="VEC3", min=V.min(0).tolist(), max=V.max(0).tolist())
+        nor = add(N, 34962, componentType=5126, count=len(N), type="VEC3")
+        uv = add(UV, 34962, componentType=5126, count=len(UV), type="VEC2")
+        ind = add(Tr.reshape(-1), 34963, componentType=5125, count=Tr.size, type="SCALAR")
+        views.append(BufferView(buffer=0, byteOffset=off[0], byteLength=len(png)))
+        iv = len(views) - 1; blobs.append(png + b"\0" * ((-len(png)) % 4)); off[0] += len(png) + ((-len(png)) % 4)
+        imgs.append(GImg(bufferView=iv, mimeType="image/png")); texs.append(Texture(source=k, sampler=0))
+        mats.append(Material(name=name, doubleSided=True, pbrMetallicRoughness=PbrMetallicRoughness(
+            baseColorTexture=TextureInfo(index=k), metallicFactor=0.0, roughnessFactor=1.0)))
+        meshes.append(Mesh(name=name, primitives=[Primitive(attributes=Attributes(POSITION=pos, NORMAL=nor, TEXCOORD_0=uv), indices=ind, material=k)]))
+        nodes.append(Node(mesh=k, name=name))
+    gl = GLTF2(asset=g.Asset(version="2.0", generator="Touch Character Studio prototype (Phase 1)", extras=extras or {}),
+               scene=0, scenes=[Scene(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes, materials=mats,
+               textures=texs, images=imgs, samplers=[Sampler(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
+               bufferViews=views, accessors=accs, buffers=[Buffer(byteLength=off[0])])
+    gl.set_binary_blob(b"".join(blobs)); gl.save_binary(path)
 
 
 def run(inp, outdir, crop_face=True, tex_max=1536):

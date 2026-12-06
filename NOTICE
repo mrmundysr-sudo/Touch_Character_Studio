@@ -1,0 +1,7 @@
+Touch Character Studio
+Copyright 2026 Mundy Morning Studios
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components and models keep their own licences; see docs/PHASE1_REPORT.md section 4.
+Vendored: three.js (MIT) in prototype/viewer/vendor/three/.
