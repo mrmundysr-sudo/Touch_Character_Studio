@@ -1,0 +1,11 @@
+numpy
+pillow
+opencv-python-headless
+scipy
+scikit-image
+onnxruntime
+mediapipe
+pygltflib
+trimesh
+# only for bench_triposr.py:
+# torch, omegaconf, einops, transformers, huggingface_hub, PyMCubes ; plus git clone of VAST-AI-Research/TripoSR

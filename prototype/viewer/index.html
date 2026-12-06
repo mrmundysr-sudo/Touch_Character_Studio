@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touch Character Studio – Phase 1 viewer</title>
+<style>
+ html,body{margin:0;height:100%;background:#2b2620;color:#e9dcc3;font:15px system-ui,sans-serif}
+ #c{width:100%;height:100%;display:block}
+ #ui{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#0006}
+ button{background:#d9c7a0;border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer}
+ button.on{background:#fff3d2;outline:2px solid #8a6a2e}
+ #msg{position:fixed;top:8px;left:8px;opacity:.8}
+</style></head><body>
+<canvas id="c"></canvas><div id="msg">Drag to rotate · drop a .glb to load</div><div id="ui"></div>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const q=new URLSearchParams(location.search);
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(devicePixelRatio);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2620);
+const cam=new THREE.PerspectiveCamera(30,1,.01,50); cam.position.set(0,0,2.6);
+const ctl=new OrbitControls(cam,canvas); ctl.enableDamping=true; ctl.enablePan=false;
+ctl.minPolarAngle=Math.PI*.3; ctl.maxPolarAngle=Math.PI*.7; ctl.minAzimuthAngle=-Math.PI*.45; ctl.maxAzimuthAngle=Math.PI*.45;
+scene.add(new THREE.AmbientLight(0xffffff,2.2)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(1,1,2); scene.add(dl);
+let mesh=null;
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size); size();
+function load(url){
+  new GLTFLoader().load(url,g=>{
+    if(mesh) scene.remove(mesh);
+    mesh=g.scene; scene.add(mesh);
+    mesh.traverse(o=>{ if(o.isMesh&&o.morphTargetInfluences){ window.tcMesh=o; buildUI(o);} });
+    window.tcReady=true;
+  },undefined,e=>{document.getElementById('msg').textContent='Load error: '+e.message;window.tcError=String(e)});
+}
+window.setExpr=(name)=>{const o=window.tcMesh; if(!o)return; o.morphTargetInfluences.fill(0);
+  const i=o.morphTargetDictionary[name]; if(i!==undefined&&!/Neutral/.test(name)) o.morphTargetInfluences[i]=1;
+  document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===name));};
+window.setView=(az,pol=Math.PI/2)=>{const r=2.6;cam.position.set(r*Math.sin(az)*Math.sin(pol),r*Math.cos(pol),r*Math.cos(az)*Math.sin(pol));cam.lookAt(0,0,0);ctl.update();};
+function buildUI(o){const ui=document.getElementById('ui');ui.innerHTML='';
+  Object.keys(o.morphTargetDictionary).forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n.replace(/^\d+_/,'').replace(/_/g,' / ');b.onclick=()=>setExpr(n);ui.appendChild(b);});
+  setExpr(Object.keys(o.morphTargetDictionary)[0]);}
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(URL.createObjectURL(f));});
+load(q.get('glb')||'character.glb');
+renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+</script></body></html>
