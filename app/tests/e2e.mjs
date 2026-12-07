@@ -71,6 +71,10 @@ try {
     await page.click('[data-view=home]'); await page.click('.seg button[data-kind=photo]'); await page.click('#installAll'); await page.waitForFunction(() => /all ready/.test(document.getElementById('modelsSummary').textContent), null, { timeout: 400000 });
     await page.setInputFiles('#file', path.join(root, 'examples/test_portraits/p2_glasses.jpg')); await waitDone(); ok(await page.isVisible('#view-preview'), 'photo → preview');
     ok((await page.evaluate(() => window.__viewer.meta.source.kind)) === 'photo', 'photo character has kind=photo'); const f = await exportGlb('photo.glb'); const v = validate(f); ok(v.status === 0, 'photo GLB passes validator', v.stdout.toString().trim().split('\n')[0].replace(f + ': ', ''));
+    // experimental Automatic mode: illustrated pencil style -> .touchcharacter package
+    await page.click('[data-view=home]'); ok(await page.isVisible('#styleSel'), 'style selector visible on the photo path'); await page.selectOption('#styleSel', 'pencil'); await page.setInputFiles('#file', path.join(root, 'examples/test_portraits/p2_glasses.jpg')); await waitDone();
+    { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#pkgBtn')]); const pf = path.join(TMP, 'photo_pencil.touchcharacter'); await dl.saveAs(pf); fs.copyFileSync(pf, path.join(os.tmpdir(), 'photo_pencil.touchcharacter'));
+      const zb = fs.readFileSync(pf); ok(zb.subarray(0, 2).toString() === 'PK' && zb.includes('touchchar.json') && zb.includes('character.glb'), 'pencil photo → .touchcharacter package built', (zb.length / 1e6).toFixed(1) + ' MB'); }
     await page.click('[data-view=home]'); await page.setInputFiles('#file', path.join(root, 'prototype/models/face_landmarker.task')); await waitDone(30000);
     ok(/Cannot read/.test(await page.textContent('#banner')), 'non-image rejected on photo path');
     await page.evaluate(() => { document.getElementById('banner').hidden = true; document.getElementById('banner').textContent = ''; });

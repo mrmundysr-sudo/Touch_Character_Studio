@@ -3,6 +3,7 @@ import * as I from './imgops.js';
 import * as R from './relief.js';
 import { refineMatte, matteCombined } from './matte.js';
 import { touchStyleV2 } from './style.js';
+import { pencilStyle } from './pencil.js';
 import { encodePNG } from './png.js';
 import { writeGLB } from './glb.js';
 import { buildMetadata, EXPRESSIONS } from './metadata.js';
@@ -61,7 +62,7 @@ export async function createPhoto(img, hooks, opts = {}) {
   t = now(); P(0.2, 'Cutting out the subject'); chk();
   let alpha = await matteCombined(crop, h, w, hooks.u2, hooks.isnet); alpha = refineMatte(alpha, h, w); T.matting_s = (now() - t) / 1000; sample('matte');
   t = now(); P(0.45, 'Drawing in Touch style'); chk();
-  const styled = touchStyleV2(crop, alpha, h, w, L.lm); T.style_s = (now() - t) / 1000; sample('style');
+  let styled; if (opts.style === 'pencil') { let fy0 = Infinity, fy1 = -Infinity; for (let i = 0; i < L.lm.length / 3; i++) { fy0 = Math.min(fy0, L.lm[i * 3 + 1]); fy1 = Math.max(fy1, L.lm[i * 3 + 1]); } styled = pencilStyle(crop, h, w, fy1 - fy0); } else styled = touchStyleV2(crop, alpha, h, w, L.lm); T.style_s = (now() - t) / 1000; sample('style');
   const rgba = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { rgba[i * 4] = styled[i * 3]; rgba[i * 4 + 1] = styled[i * 3 + 1]; rgba[i * 4 + 2] = styled[i * 3 + 2]; rgba[i * 4 + 3] = Math.round(alpha[i] * 255); }
   t = now(); P(0.65, 'Reading depth'); chk();
   const { z, alpha: a } = await R.estimateZ(rgba, h, w, hooks.depthFn); T.depth_s = (now() - t) / 1000; sample('depth');

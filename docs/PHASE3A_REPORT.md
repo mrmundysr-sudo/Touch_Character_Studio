@@ -70,3 +70,10 @@ MODNet 25 MB / 254 MB peak / 0.15–0.23 s (desktop CPU); BiRefNet_lite 6.7 GB /
 ## 6. Not done in this phase (stated plainly)
 
 No Automatic Mode UI, no JS port of the stylizer, no style selector, no new exporter changes, no physical-device or iOS results, no Pages deployment, no benchmark of Core ML/NNAPI/WebGPU runtimes, no image-to-3D evaluation beyond Phase 1's TripoSR note.
+
+## Addendum (Decision A): experimental one-photo mode
+
+* New `app/src/core/pencil.js` (JS port of `prototype/phase3/npr2.py`): flow-aligned graphite strokes at two crossing angles, ink contours, sepia tone map, paper grain. Classical image processing, no model, no cost.
+* Photo path now takes `options.style` (`pencil` default in the UI, `touch` = previous hatching). UI label: "One photo (experimental)". The five expressions are the same drawing plus small eyebrow/eyelid morphs (`frames.distinct_per_expression:false`); this is **not** the five-expression goal.
+* Verified (desktop headless Chromium, not a phone): e2e creates a character from `p2_glasses.jpg`, exports `.touchcharacter` (7.9 MB), and Touch Chess's real `Characters.import_package` imports it (Godot 4.4.1). Frames: `docs/phase3/pencil_photo_frames.jpg`.
+* Not verified: phone speed/memory of the stroke pass (per-pixel JS; expect slower than the old style), face-lighting variety across more portraits.

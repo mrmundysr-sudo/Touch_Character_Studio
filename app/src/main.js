@@ -59,8 +59,8 @@ $('modelFiles').onchange = async (e) => {
 };
 
 // ---------------------------------------------------------------- input selection
-const HELP = { strip: 'One image with five equal panels: Confident, Thinking, Surprised, Victorious, Frustrated.', photo: 'One clear, front-facing portrait. You get one styled pose with eyebrow and eyelid expressions only.', auto: 'Wide images (about 2.2:1 or wider) are treated as strips, others as photos.' };
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); $('kindHelp').textContent = HELP[kind]; $('file').closest('label').querySelector('.big').textContent = kind === 'photo' ? 'Choose a photo' : kind === 'strip' ? 'Choose a strip image' : 'Choose an image'; refreshModels(); });
+const HELP = { strip: 'One image with five equal panels: Confident, Thinking, Surprised, Victorious, Frustrated.', photo: 'EXPERIMENTAL. One clear, front-facing portrait becomes one illustrated pose. The five expressions are the same drawing with small eyebrow and eyelid changes; five truly different drawings need the strip path.', auto: 'Wide images (about 2.2:1 or wider) are treated as strips, others as photos.' };
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); $('kindHelp').textContent = HELP[kind]; $('styleRow').hidden = kind === 'strip'; $('file').closest('label').querySelector('.big').textContent = kind === 'photo' ? 'Choose a photo' : kind === 'strip' ? 'Choose a strip image' : 'Choose an image'; refreshModels(); });
 $('kindHelp').textContent = HELP.strip;
 const drop = $('drop'); ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); })); ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) onFile(f); });
@@ -82,7 +82,7 @@ function runWorker(bytes, type, k, onProgress) {
       if (d.type === 'progress') onProgress(d); else if (d.type === 'done') finish(resolve, d); else if (d.type === 'error') finish(reject, Object.assign(new Error(d.message), { input: d.input, stack: d.stack }));
       else if (d.type === 'ready') onProgress({ ready: d }); };
     w.onerror = (e) => finish(reject, new Error('The processing worker crashed: ' + (e.message || 'unknown (possibly out of memory)')));
-    w.postMessage({ type: 'create', bytes, mime: type, kind: k, options: {} }, [bytes]);
+    w.postMessage({ type: 'create', bytes, mime: type, kind: k, options: { style: $('styleSel').value } }, [bytes]);
   });
 }
 /** Recovery: release the preview's GPU/CPU resources (the biggest memory holders besides the worker), then run the same input again. */

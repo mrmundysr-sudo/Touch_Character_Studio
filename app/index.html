@@ -18,10 +18,11 @@
       <span class="big">Choose a strip image</span><span class="muted small">or drop one here · PNG / WebP with a transparent background gives the best quality</span></label>
     <div class="seg" role="radiogroup" aria-label="Input type">
       <button class="on" data-kind="strip" role="radio">Five-expression strip <em>recommended</em></button>
-      <button data-kind="photo" role="radio">Single photo <em>alternative</em></button>
+      <button data-kind="photo" role="radio">One photo <em>experimental</em></button>
       <button data-kind="auto" role="radio">Detect</button>
     </div>
     <p class="muted small" id="kindHelp"></p>
+    <label class="muted small" id="styleRow" hidden>Drawing style <select id="styleSel"><option value="pencil">Illustrated pencil (experimental)</option><option value="touch">Touch hatching (classic)</option></select></label>
     <div class="row"><button id="sampleBtn" class="ghost">Try the sample strip</button><button id="howBtn" class="ghost">How to make a strip</button></div>
   </div>
   <div class="card" id="modelsCard">
