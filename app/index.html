@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2620"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg">
+<title>Touch Character Studio</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><h1>Touch Character Studio</h1><nav id="nav">
+  <button data-view="home" class="nav on">Create</button><button data-view="library" class="nav">Library</button><button data-view="test" class="nav">Device test</button>
+</nav></header>
+<div id="banner" hidden></div>
+
+<main>
+<section id="view-home" class="view">
+  <div class="card hero">
+    <h2>Make a character</h2>
+    <p class="muted">Pick your five-expression strip. Everything is created on this device. Nothing is uploaded.</p>
+    <label class="drop" id="drop"><input id="file" type="file" accept="image/png,image/webp,image/jpeg" hidden>
+      <span class="big">Choose a strip image</span><span class="muted small">or drop one here · PNG / WebP with a transparent background gives the best quality</span></label>
+    <div class="seg" role="radiogroup" aria-label="Input type">
+      <button class="on" data-kind="strip" role="radio">Five-expression strip <em>recommended</em></button>
+      <button data-kind="photo" role="radio">Single photo <em>alternative</em></button>
+      <button data-kind="auto" role="radio">Detect</button>
+    </div>
+    <p class="muted small" id="kindHelp"></p>
+    <div class="row"><button id="sampleBtn" class="ghost">Try the sample strip</button><button id="howBtn" class="ghost">How to make a strip</button></div>
+  </div>
+  <div class="card" id="modelsCard">
+    <h3>On-device models <span id="modelsSummary" class="muted small"></span></h3>
+    <p class="muted small">Downloaded once, checked against a fingerprint, then stored on this device. After that the app works offline. You can also import the files by hand.</p>
+    <ul id="modelList" class="models"></ul>
+    <div class="row"><button id="installAll">Download required models</button><label class="btn ghost">Import model files<input id="modelFiles" type="file" multiple hidden></label></div>
+    <div id="modelProg" class="muted small"></div>
+  </div>
+</section>
+
+<section id="view-create" class="view" hidden>
+  <div class="card center"><h2 id="createTitle">Creating your character</h2>
+    <div class="bar"><div id="barFill"></div></div><p id="stage" class="muted">Starting…</p><p class="muted small" id="elapsed"></p>
+    <p class="muted small">Character quality comes first, so this takes a little while. Keep this tab open.</p>
+    <button id="cancelBtn" class="ghost">Cancel</button></div>
+</section>
+
+<section id="view-preview" class="view" hidden>
+  <div class="stage"><canvas id="canvas" aria-label="Character preview"></canvas>
+    <div id="angleBadge" class="badge">0°</div><div id="loadMsg" class="loadmsg" hidden></div></div>
+  <div class="card tight">
+    <div id="poses" class="poses" role="group" aria-label="Expressions"></div>
+    <div class="row between">
+      <label class="switch"><input id="adv" type="checkbox"><span>Advanced range (beyond ±<b id="recDeg">35</b>°, expect artifacts)</span></label>
+      <button id="resetView" class="ghost sm">Reset view</button></div>
+    <div id="meta" class="muted small"></div><div id="warn" class="warn small" hidden></div>
+    <div class="row"><button id="exportBtn" class="primary">Export GLB</button><button id="shareBtn" class="ghost">Share…</button><button id="saveBtn" class="ghost">Save to library</button><button id="newBtn" class="ghost">New</button></div>
+    <div class="muted small" id="exportMsg"></div>
+  </div>
+</section>
+
+<section id="view-library" class="view" hidden>
+  <div class="card"><h2>Library</h2><p class="muted small">Characters are stored privately in this browser. Export them to keep a copy.</p>
+    <ul id="libList" class="lib"></ul>
+    <label class="btn ghost">Open a GLB file<input id="openGlb" type="file" accept=".glb,model/gltf-binary" hidden></label></div>
+</section>
+
+<section id="view-test" class="view" hidden>
+  <div class="card"><h2>Device test</h2>
+    <p class="muted small">Measures creation time, memory, rendering and stability on <b>this</b> device and writes a report you can share. Results are only labelled “physical device” if you say so. Emulators and desktop browsers are reported separately.</p>
+    <div class="form">
+      <label>This is a <select id="envType"><option value="physical">physical device</option><option value="emulator">emulator / simulator</option><option value="desktop">desktop browser</option><option value="unknown">not sure</option></select></label>
+      <label>Device name <input id="envLabel" placeholder="e.g. Pixel 7, iPhone 13"></label>
+      <label>Notes <input id="envNotes" placeholder="OS version, battery saver, case…"></label></div>
+    <div class="row"><button id="runTest" class="primary">Run standard test</button><button id="runBench" class="ghost">Render test (current character)</button></div>
+    <p class="muted small">The standard test creates the bundled sample strip, previews it, runs a 12-second render sweep, and exports the GLB. Expect several minutes on a phone.</p>
+    <pre id="testOut" class="out"></pre>
+    <div class="row"><button id="dlReport" class="ghost">Download report (JSON)</button><button id="shReport" class="ghost">Share report</button><button id="clrHist" class="ghost">Clear history</button></div>
+    <div id="sysInfo" class="muted small"></div></div>
+</section>
+<dialog id="how"><h3>How to make a strip</h3>
+  <p>A strip is <b>one image, five equal-width panels</b>, left to right: Confident, Thinking, Surprised, Victorious, Frustrated. Same character, same size and position in every panel.</p>
+  <ul><li>A transparent background gives the cleanest result (otherwise a cut-out model is needed).</li><li>Keep each figure inside its panel, with space around it.</li><li>Impact and expression marks are kept exactly as drawn.</li></ul>
+  <p class="muted small">A prompt template for AI image tools is in <code>docs/STRIP_PROMPT.md</code> of the project.</p><button onclick="document.getElementById('how').close()">Close</button></dialog>
+</main>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
+<script type="module" src="src/main.js"></script>
+</body></html>

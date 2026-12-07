@@ -1,0 +1,1 @@
+{"name":"Touch Character Studio","short_name":"Touch Studio","description":"Turn artwork into a stylized 3D character, entirely on your device. Exports standard GLB.","start_url":"./","scope":"./","display":"standalone","background_color":"#2b2620","theme_color":"#2b2620","icons":[{"src":"icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
