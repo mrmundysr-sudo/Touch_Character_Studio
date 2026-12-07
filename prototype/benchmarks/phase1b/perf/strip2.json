@@ -1,0 +1,39 @@
+{
+ "glb": "_p.glb",
+ "load_to_ready_ms": 695,
+ "steady_median_ms": 86.3,
+ "steady_p95_ms": 130.7,
+ "first_show": [
+  {
+   "pose": "01_Confident_Neutral",
+   "first_frame_ms": 91,
+   "max_first6_ms": 91
+  },
+  {
+   "pose": "02_Thinking",
+   "first_frame_ms": 71,
+   "max_first6_ms": 104
+  },
+  {
+   "pose": "03_Surprised",
+   "first_frame_ms": 104,
+   "max_first6_ms": 117
+  },
+  {
+   "pose": "04_Victorious",
+   "first_frame_ms": 74,
+   "max_first6_ms": 91
+  },
+  {
+   "pose": "05_Frustrated",
+   "first_frame_ms": 102,
+   "max_first6_ms": 102
+  }
+ ],
+ "render_info": {
+  "calls": 3,
+  "triangles": 118782,
+  "textures": 10,
+  "geometries": 10
+ }
+}

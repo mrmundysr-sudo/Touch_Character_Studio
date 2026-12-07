@@ -16,16 +16,17 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const q=new URLSearchParams(location.search);
+if(q.get('ui')==='0'){const st=document.createElement('style');st.textContent='#ui,#msg{display:none!important}';document.head.appendChild(st);}
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(devicePixelRatio);
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2620);
-const cam=new THREE.PerspectiveCamera(30,1,.01,50); cam.position.set(0,0,2.6);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(q.get('bg')?('#'+q.get('bg')):0x2b2620);
+const ORTHO=!!q.get('ortho'); const cam=ORTHO?new THREE.OrthographicCamera(-1,1,1,-1,.5,12):new THREE.PerspectiveCamera(30,1,.5,12); cam.position.set(0,0,2.6);
 const ctl=new OrbitControls(cam,canvas); ctl.enableDamping=true; ctl.enablePan=false;
 ctl.minPolarAngle=Math.PI*.3; ctl.maxPolarAngle=Math.PI*.7; ctl.minAzimuthAngle=-Math.PI*.45; ctl.maxAzimuthAngle=Math.PI*.45;
 scene.add(new THREE.AmbientLight(0xffffff,2.2)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(1,1,2); scene.add(dl);
 let mesh=null;
-function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(ORTHO){const hh=0.56;cam.left=-hh*w/h;cam.right=hh*w/h;cam.top=hh;cam.bottom=-hh;}else cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',size); size();
 function load(url){
   new GLTFLoader().load(url,g=>{
@@ -34,20 +35,39 @@ function load(url){
     window.tcMesh=null; window.tcVariants=null;
     mesh.traverse(o=>{ if(o.isMesh&&o.morphTargetInfluences&&o.morphTargetInfluences.length){ window.tcMesh=o; buildUI(o);} });
     if(!window.tcMesh){ const v=mesh.children.filter(c=>/^\d\d_/.test(c.name)); if(v.length>1){ window.tcVariants=v; buildUI(null,v.map(c=>c.name)); } }
+    if(q.get('tint')){ mesh.traverse(o=>{ if(o.isMesh){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m.name.endsWith('_behind')&&m.map){ const im=m.map.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){d.data[i]=255;d.data[i+1]=0;d.data[i+2]=255;}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;m.map=t;m.needsUpdate=true;} }); } }); }
+    if(q.get('only')){ mesh.traverse(o=>{ if(o.isMesh){ const bg=o.material.name.endsWith('_behind'); o.visible=(q.get('only')==='bg')?bg:!bg; } }); }
+    if(q.get('order')){ mesh.traverse(o=>{ if(o.isMesh){ const bg=o.material.name.endsWith('_behind'); o.renderOrder=bg?-1:1; if(q.get('order')==='nodepth'&&bg){o.material.depthTest=false;o.material.depthWrite=false;} if(q.get('order')==='nowrite'&&bg){o.material.depthWrite=false;} } }); }
+    mesh.traverse(o=>{ if(o.isMesh&&o.material&&o.material.name.endsWith('_behind')) o.renderOrder=-1; });  // behind-layer first (blended layers are not depth-sorted per triangle)
     window.tcReady=true;
   },undefined,e=>{document.getElementById('msg').textContent='Load error: '+e.message;window.tcError=String(e)});
 }
 window.setExpr=(name)=>{
-  if(window.tcVariants){ window.tcVariants.forEach(c=>c.visible=(c.name===name)); document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===name)); return; }
+  if(window.tcVariants){ curPose=name; window.tcVariants.forEach(c=>c.visible=(c.name===name)); document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===name)); return; }
   const o=window.tcMesh; if(!o)return; o.morphTargetInfluences.fill(0);
   const i=o.morphTargetDictionary[name]; if(i!==undefined&&!/Neutral/.test(name)) o.morphTargetInfluences[i]=1;
   document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===name));};
+// Hold-and-swap transition hidden under a short squash/stretch (no crossfade => no ghosting).
+// u in [0,1]: 0..0.45 anticipation squash of the *current* pose, swap at 0.45, 0.45..1 settle with a damped overshoot.
+const TRANS_MS=+(q.get('tms')||180);
+function poseTransform(u){ let sy=1,sx=1,rz=0;
+  if(u<0.45){ const k=Math.sin(u/0.45*Math.PI/2); sy=1-0.028*k; sx=1+0.014*k; rz=0.010*k; }
+  else { const v=(u-0.45)/0.55, d=Math.exp(-4*v)*Math.cos(v*Math.PI*1.5); sy=1+0.022*d; sx=1-0.011*d; rz=-0.008*d; }
+  return {sx,sy,rz}; }
+window.tcApplyTransition=(from,to,u)=>{ if(!window.tcVariants||!mesh)return; window.tcVariants.forEach(c=>c.visible=(c.name===(u<0.45?from:to)));
+  const t=poseTransform(Math.min(Math.max(u,0),1)); mesh.scale.set(t.sx,t.sy,1); mesh.rotation.z=t.rz; };
+let curPose=null, tAnim=null;
+window.transitionTo=(name)=>{ if(!window.tcVariants||name===curPose){return;} const from=curPose||name; curPose=name;
+  document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===name));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||TRANS_MS<=0){ window.tcApplyTransition(name,name,1); return; }
+  const t0=performance.now(); tAnim=()=>{ const u=(performance.now()-t0)/TRANS_MS; if(u>=1){ window.tcApplyTransition(from,name,1); mesh.scale.set(1,1,1); mesh.rotation.z=0; tAnim=null; return;} window.tcApplyTransition(from,name,u); }; };
 window.setView=(az,pol=Math.PI/2)=>{const r=2.6;cam.position.set(r*Math.sin(az)*Math.sin(pol),r*Math.cos(pol),r*Math.cos(az)*Math.sin(pol));cam.lookAt(0,0,0);ctl.update();};
 function buildUI(o,names){const ui=document.getElementById('ui');ui.innerHTML='';
-  (names||Object.keys(o.morphTargetDictionary)).forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n.replace(/^\d+_/,'').replace(/_/g,' / ');b.onclick=()=>setExpr(n);ui.appendChild(b);});
+  (names||Object.keys(o.morphTargetDictionary)).forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n.replace(/^\d+_/,'').replace(/_/g,' / ');b.onclick=()=>{ if(window.tcVariants) window.transitionTo(n); else setExpr(n); };ui.appendChild(b);});
   setExpr((names||Object.keys(o.morphTargetDictionary))[0]);}
+window.tcInfo=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(URL.createObjectURL(f));});
 load(q.get('glb')||'character.glb');
-renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);});
+renderer.setAnimationLoop(()=>{if(tAnim)tAnim();ctl.update();renderer.render(scene,cam);});
 </script></body></html>

@@ -38,6 +38,27 @@ def matte(rgb):
     return np.clip(a, 0, 1)
 
 
+def matte_isnet(rgb):
+    s = ort.InferenceSession(os.path.join(MODELS, "isnet-general-use.onnx"), providers=["CPUExecutionProvider"])
+    h, w = rgb.shape[:2]
+    x = cv2.resize(rgb, (1024, 1024), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+    x = (x - 0.5).transpose(2, 0, 1)[None].astype(np.float32)
+    y = s.run(None, {s.get_inputs()[0].name: x})[0][0, 0]
+    y = (y - y.min()) / (y.max() - y.min() + 1e-8)
+    return cv2.resize(y, (w, h), interpolation=cv2.INTER_CUBIC)
+
+
+def matte_combined(rgb):
+    """U2Net human-seg (good on clothing/hair) intersected with hole-filled ISNet (good at dropping
+    background objects such as flags).  Falls back to U2Net alone if the second model is absent."""
+    a = matte(rgb)
+    if not os.path.isfile(os.path.join(MODELS, "isnet-general-use.onnx")):
+        return a
+    m = ndi.binary_fill_holes(matte_isnet(rgb) > 0.5)
+    m = ndi.binary_dilation(m, iterations=max(2, int(0.004 * max(rgb.shape[:2]))))
+    return np.minimum(a, m.astype(np.float32))
+
+
 # ---------------------------------------------------------------- landmarks
 def landmarks(rgb):
     import mediapipe as mp
@@ -68,7 +89,7 @@ def depth(rgb):
 
 
 # ---------------------------------------------------------------- Touch style
-def touch_style(rgb, alpha, seed=7):
+def touch_style(rgb, alpha, seed=7, gray=None):
     """Procedural graphite + ink crosshatch on sepia paper.
 
     NOTE: classical image processing, not a learned style model. It is a stand-in
@@ -76,7 +97,7 @@ def touch_style(rgb, alpha, seed=7):
     """
     rng = np.random.default_rng(seed)
     h, w = rgb.shape[:2]
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) if gray is None else gray
     gray = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(6, 6)).apply(gray)
     g = gray.astype(np.float32) / 255.0
     sc = max(h, w) / 1024.0
@@ -120,6 +141,31 @@ def touch_style(rgb, alpha, seed=7):
     return out
 
 
+def touch_style_v2(rgb, alpha, lm=None, seed=7, target=0.55):
+    """Adaptive tone mapping: normalise exposure on the *face*, recover shadow detail with local contrast,
+    then run the same graphite/ink/sepia renderer.  Fixes dense hatching on dark skin / underexposed photos."""
+    h, w = rgb.shape[:2]
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    fm = np.zeros((h, w), np.uint8)
+    if lm is not None:
+        cv2.fillConvexPoly(fm, cv2.convexHull(lm[:, :2].astype(np.int32)), 1)
+    else:
+        fm[int(.1 * h):int(.5 * h), int(.3 * w):int(.7 * w)] = 1
+    fm = (fm > 0) & (alpha > 0.5)
+    ref = g[fm] if fm.sum() > 200 else g[alpha > 0.5]
+    mf = float(np.clip(np.median(ref), 0.06, 0.92))
+    gam = float(np.clip(np.log(target) / np.log(mf), 0.4, 1.7))
+    L = g ** gam
+    base = cv2.GaussianBlur(L, (0, 0), 0.05 * max(h, w))
+    L2 = L / np.maximum(base, 0.05) ** 0.5            # partial local-contrast equalisation (keeps modelling)
+    inside = alpha > 0.5
+    lo, hi = np.percentile(L2[inside], [1, 99])
+    L2 = np.clip((L2 - lo) / max(hi - lo, 1e-3), 0, 1)
+    m2 = float(np.clip(np.median(L2[fm]) if fm.sum() > 200 else np.median(L2[inside]), 0.05, 0.95))
+    L2 = L2 ** float(np.clip(np.log(target) / np.log(m2), 0.5, 1.6))
+    return touch_style(rgb, alpha, seed, gray=(L2 * 255).astype(np.uint8))
+
+
 # ---------------------------------------------------------------- expressions
 # MediaPipe FaceMesh indices
 IDX = dict(
@@ -138,7 +184,7 @@ ANCHORS = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 
 GAIN = 1.2  # expression strength; tuned by eye on one sample portrait (see docs/PHASE1_REPORT.md)
 
 
-def expression_deltas(fh):
+def expression_deltas(fh, mouth=True):
     """Per-group landmark deltas in units of face height `fh`.  +x right, +y DOWN (image coords)."""
     def g(**k): return k
     E = {
@@ -166,18 +212,20 @@ def expression_deltas(fh):
     for name, grp in E.items():
         pts, d = [], []
         for k, v in grp.items():
+            if not mouth and k.split('_')[0] in ('mouth', 'lip', 'chin', 'cheek'):
+                continue  # mouth-driven warps are not convincing yet (teeth stretch); see report
             for i in IDX[k]:
                 pts.append(i); d.append((v[0] * fh * GAIN, v[1] * fh * GAIN))
         out[name] = (np.array(pts, int), np.array(d, np.float32))
     return out
 
 
-def morph_displacements(verts_xy, lm, fh):
+def morph_displacements(verts_xy, lm, fh, mouth=True):
     """verts_xy: (N,2) pixel coords. Returns {name: (N,3) displacement in pixels}."""
     sig = 0.055 * fh
     anchors = lm[ANCHORS, :2]
     res = {}
-    for name, (ids, d) in expression_deltas(fh).items():
+    for name, (ids, d) in expression_deltas(fh, mouth).items():
         if len(ids) == 0:
             res[name] = np.zeros((len(verts_xy), 3), np.float32); continue
         P = lm[ids, :2]
@@ -273,7 +321,7 @@ def build_mesh(styled, alpha, dmap, lm=None, grid=180, relief=0.16, thickness=0.
     return V, UV, Tr, morphs, mask
 
 
-def write_glb(path, V, UV, Tr, morphs, tex_png, name="TouchCharacter"):
+def write_glb(path, V, UV, Tr, morphs, tex_png, name="TouchCharacter", alpha_mode=None):
     import pygltflib as g
     from pygltflib import GLTF2, Scene, Node, Mesh, Primitive, Attributes, Accessor, BufferView, Buffer, Material, Texture, Image as GImg, Sampler, PbrMetallicRoughness, TextureInfo
     V = V.astype(np.float32); UV = UV.astype(np.float32); Tr = Tr.astype(np.uint32)
@@ -311,17 +359,18 @@ def write_glb(path, V, UV, Tr, morphs, tex_png, name="TouchCharacter"):
         asset=g.Asset(version="2.0", generator="Touch Character Studio prototype (Phase 1)"),
         scene=0, scenes=[Scene(nodes=[0])], nodes=[Node(mesh=0, name=name)],
         meshes=[Mesh(name=name, primitives=[prim], weights=[0.0] * len(targets), extras={"targetNames": names})],
-        materials=[Material(name="TouchSketch", doubleSided=True,
+        materials=[Material(name="TouchSketch", doubleSided=True, alphaMode=alpha_mode or "OPAQUE", extensions={"KHR_materials_unlit": {}},
                             pbrMetallicRoughness=PbrMetallicRoughness(baseColorTexture=TextureInfo(index=0),
                                                                       metallicFactor=0.0, roughnessFactor=1.0))],
         textures=[Texture(source=0, sampler=0)], images=[GImg(bufferView=iv, mimeType="image/png")],
         samplers=[Sampler(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
         bufferViews=views, accessors=accs, buffers=[Buffer(byteLength=off[0])])
+    gl.extensionsUsed = ["KHR_materials_unlit"]
     gl.set_binary_blob(b"".join(blobs))
     gl.save_binary(path)
 
 
-def write_glb_multi(path, parts, extras=None):
+def write_glb_multi(path, parts, extras=None, alpha_mode=None, node_extras=None):
     """parts: list of (name, V, UV, Tr, png_bytes). One node+mesh+material per part (pose variants)."""
     import pygltflib as g
     from pygltflib import GLTF2, Scene, Node, Mesh, Primitive, Attributes, Accessor, BufferView, Buffer, Material, Texture, Image as GImg, Sampler, PbrMetallicRoughness, TextureInfo
@@ -334,7 +383,9 @@ def write_glb_multi(path, parts, extras=None):
         accs.append(Accessor(bufferView=len(views) - 1, byteOffset=0, **acc)); return len(accs) - 1
 
     nodes, meshes, mats, texs, imgs = [], [], [], [], []
-    for k, (name, V, UV, Tr, png) in enumerate(parts):
+    for k, part in enumerate(parts):
+        name, V, UV, Tr, png = part[:5]
+        bgl = part[5] if len(part) > 5 else None  # optional (V, UV, Tr, png) background layer, drawn first
         V = V.astype(np.float32); UV = UV.astype(np.float32); Tr = Tr.astype(np.uint32)
         N = np.zeros_like(V); fn = np.cross(V[Tr[:, 1]] - V[Tr[:, 0]], V[Tr[:, 2]] - V[Tr[:, 0]])
         for c in range(3): np.add.at(N, Tr[:, c], fn)
@@ -345,15 +396,35 @@ def write_glb_multi(path, parts, extras=None):
         ind = add(Tr.reshape(-1), 34963, componentType=5125, count=Tr.size, type="SCALAR")
         views.append(BufferView(buffer=0, byteOffset=off[0], byteLength=len(png)))
         iv = len(views) - 1; blobs.append(png + b"\0" * ((-len(png)) % 4)); off[0] += len(png) + ((-len(png)) % 4)
-        imgs.append(GImg(bufferView=iv, mimeType="image/png")); texs.append(Texture(source=k, sampler=0))
-        mats.append(Material(name=name, doubleSided=True, pbrMetallicRoughness=PbrMetallicRoughness(
-            baseColorTexture=TextureInfo(index=k), metallicFactor=0.0, roughnessFactor=1.0)))
-        meshes.append(Mesh(name=name, primitives=[Primitive(attributes=Attributes(POSITION=pos, NORMAL=nor, TEXCOORD_0=uv), indices=ind, material=k)]))
-        nodes.append(Node(mesh=k, name=name))
+        imgs.append(GImg(bufferView=iv, mimeType="image/png")); texs.append(Texture(source=len(imgs) - 1, sampler=0))
+        mats.append(Material(name=name, doubleSided=True, alphaMode=alpha_mode or "OPAQUE", extensions={"KHR_materials_unlit": {}}, pbrMetallicRoughness=PbrMetallicRoughness(
+            baseColorTexture=TextureInfo(index=len(texs) - 1), metallicFactor=0.0, roughnessFactor=1.0)))
+        prims = [Primitive(attributes=Attributes(POSITION=pos, NORMAL=nor, TEXCOORD_0=uv), indices=ind, material=len(mats) - 1)]
+        if bgl is not None:
+            bV, bUV, bTr, bpng = bgl
+            bV = bV.astype(np.float32); bUV = bUV.astype(np.float32); bTr = bTr.astype(np.uint32)
+            bN = np.zeros_like(bV); bfn = np.cross(bV[bTr[:, 1]] - bV[bTr[:, 0]], bV[bTr[:, 2]] - bV[bTr[:, 0]])
+            for c in range(3): np.add.at(bN, bTr[:, c], bfn)
+            bN = (bN / (np.linalg.norm(bN, axis=1, keepdims=True) + 1e-9)).astype(np.float32)
+            bpos = add(bV, 34962, componentType=5126, count=len(bV), type="VEC3", min=bV.min(0).tolist(), max=bV.max(0).tolist())
+            bnor = add(bN, 34962, componentType=5126, count=len(bN), type="VEC3")
+            buv = add(bUV, 34962, componentType=5126, count=len(bUV), type="VEC2")
+            bind = add(bTr.reshape(-1), 34963, componentType=5125, count=bTr.size, type="SCALAR")
+            views.append(BufferView(buffer=0, byteOffset=off[0], byteLength=len(bpng)))
+            biv = len(views) - 1; blobs.append(bpng + b"\0" * ((-len(bpng)) % 4)); off[0] += len(bpng) + ((-len(bpng)) % 4)
+            imgs.append(GImg(bufferView=biv, mimeType="image/png")); texs.append(Texture(source=len(imgs) - 1, sampler=0))
+            # behind-layer is alpha-TESTED (not blended): every engine draws masked geometry before blended
+            # geometry and writes depth, so the front layer composites over it independent of sort order.
+            mats.append(Material(name=name + "_behind", doubleSided=True, alphaMode="MASK", alphaCutoff=0.5, extensions={"KHR_materials_unlit": {}}, pbrMetallicRoughness=PbrMetallicRoughness(
+                baseColorTexture=TextureInfo(index=len(texs) - 1), metallicFactor=0.0, roughnessFactor=1.0)))
+            prims.insert(0, Primitive(attributes=Attributes(POSITION=bpos, NORMAL=bnor, TEXCOORD_0=buv), indices=bind, material=len(mats) - 1))
+        meshes.append(Mesh(name=name, primitives=prims))
+        nodes.append(Node(mesh=k, name=name, extras=(node_extras or {}).get(name)))
     gl = GLTF2(asset=g.Asset(version="2.0", generator="Touch Character Studio prototype (Phase 1)", extras=extras or {}),
                scene=0, scenes=[Scene(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes, materials=mats,
                textures=texs, images=imgs, samplers=[Sampler(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
                bufferViews=views, accessors=accs, buffers=[Buffer(byteLength=off[0])])
+    gl.extensionsUsed = ["KHR_materials_unlit"]
     gl.set_binary_blob(b"".join(blobs)); gl.save_binary(path)
 
 

@@ -1,0 +1,62 @@
+[
+ {
+  "file": "astronaut.png",
+  "src_face_median": 0.698,
+  "v1_face_median_lum": 0.686,
+  "v1_face_ink_pct": 27.6,
+  "v1_face_structure_corr": 0.681,
+  "v2_face_median_lum": 0.443,
+  "v2_face_ink_pct": 36.1,
+  "v2_face_structure_corr": 0.66
+ },
+ {
+  "file": "p1_baseline.jpg",
+  "src_face_median": 0.463,
+  "v1_face_median_lum": 0.443,
+  "v1_face_ink_pct": 35.4,
+  "v1_face_structure_corr": 0.557,
+  "v2_face_median_lum": 0.537,
+  "v2_face_ink_pct": 34.5,
+  "v2_face_structure_corr": 0.595
+ },
+ {
+  "file": "p2_glasses.jpg",
+  "src_face_median": 0.475,
+  "v1_face_median_lum": 0.408,
+  "v1_face_ink_pct": 38.3,
+  "v1_face_structure_corr": 0.524,
+  "v2_face_median_lum": 0.431,
+  "v2_face_ink_pct": 35.1,
+  "v2_face_structure_corr": 0.542
+ },
+ {
+  "file": "p3_beard.jpg",
+  "src_face_median": 0.451,
+  "v1_face_median_lum": 0.392,
+  "v1_face_ink_pct": 40.5,
+  "v1_face_structure_corr": 0.476,
+  "v2_face_median_lum": 0.416,
+  "v2_face_ink_pct": 37.2,
+  "v2_face_structure_corr": 0.486
+ },
+ {
+  "file": "p4_hair.jpg",
+  "src_face_median": 0.62,
+  "v1_face_median_lum": 0.671,
+  "v1_face_ink_pct": 26.9,
+  "v1_face_structure_corr": 0.645,
+  "v2_face_median_lum": 0.478,
+  "v2_face_ink_pct": 34.1,
+  "v2_face_structure_corr": 0.631
+ },
+ {
+  "file": "p5_bw_vintage.jpg",
+  "src_face_median": 0.718,
+  "v1_face_median_lum": 0.631,
+  "v1_face_ink_pct": 29.6,
+  "v1_face_structure_corr": 0.664,
+  "v2_face_median_lum": 0.51,
+  "v2_face_ink_pct": 34.3,
+  "v2_face_structure_corr": 0.644
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "strip": 1,
+  "pair": "1->3",
+  "crossfade_disagreement": 61.3,
+  "flow_aligned_disagreement": 39.7
+ },
+ {
+  "strip": 1,
+  "pair": "1->5",
+  "crossfade_disagreement": 63.2,
+  "flow_aligned_disagreement": 44.1
+ },
+ {
+  "strip": 3,
+  "pair": "1->3",
+  "crossfade_disagreement": 70.5,
+  "flow_aligned_disagreement": 37.6
+ },
+ {
+  "strip": 4,
+  "pair": "1->4",
+  "crossfade_disagreement": 73.6,
+  "flow_aligned_disagreement": 34.9
+ }
+]

@@ -1,0 +1,76 @@
+{
+ "kind": "strip",
+ "torso_depth_ref": 1.598,
+ "panels": [
+  {
+   "expression": "01_Confident_Neutral",
+   "depth_s": 1.0,
+   "upscale_s": 0.07,
+   "mesh_s": 2.6,
+   "encode_s": 1.59,
+   "verts": 21921,
+   "tris": 41497,
+   "culled_steep": 3683,
+   "band_px_frac": 0.2822,
+   "bg_tris": 24716
+  },
+  {
+   "expression": "02_Thinking",
+   "depth_s": 0.82,
+   "upscale_s": 0.07,
+   "mesh_s": 2.78,
+   "encode_s": 1.35,
+   "verts": 21805,
+   "tris": 41245,
+   "culled_steep": 3695,
+   "band_px_frac": 0.2446,
+   "bg_tris": 22285
+  },
+  {
+   "expression": "03_Surprised",
+   "depth_s": 0.87,
+   "upscale_s": 0.07,
+   "mesh_s": 3.23,
+   "encode_s": 1.35,
+   "verts": 22232,
+   "tris": 41856,
+   "culled_steep": 3848,
+   "band_px_frac": 0.2566,
+   "bg_tris": 22911
+  },
+  {
+   "expression": "04_Victorious",
+   "depth_s": 0.88,
+   "upscale_s": 0.04,
+   "mesh_s": 1.73,
+   "encode_s": 1.53,
+   "verts": 21871,
+   "tris": 41407,
+   "culled_steep": 3381,
+   "band_px_frac": 0.2037,
+   "bg_tris": 19982
+  },
+  {
+   "expression": "05_Frustrated",
+   "depth_s": 0.98,
+   "upscale_s": 0.05,
+   "mesh_s": 2.53,
+   "encode_s": 1.35,
+   "verts": 22320,
+   "tris": 42564,
+   "culled_steep": 3024,
+   "band_px_frac": 0.2271,
+   "bg_tris": 21888
+  }
+ ],
+ "tile_px": [
+  400,
+  667
+ ],
+ "texture_scale": 2.7,
+ "glb_write_s": 0.2,
+ "total_s": 25.18,
+ "peak_rss_MB": 429,
+ "glb_bytes": 33185252,
+ "self_check": "ok"
+}

@@ -1,0 +1,122 @@
+[
+ {
+  "strip": 1,
+  "expr": "01_Confident_Neutral",
+  "ssim": 0.981,
+  "psnr": 29.4
+ },
+ {
+  "strip": 1,
+  "expr": "02_Thinking",
+  "ssim": 0.98,
+  "psnr": 29.3
+ },
+ {
+  "strip": 1,
+  "expr": "03_Surprised",
+  "ssim": 0.98,
+  "psnr": 30.0
+ },
+ {
+  "strip": 1,
+  "expr": "04_Victorious",
+  "ssim": 0.969,
+  "psnr": 27.8
+ },
+ {
+  "strip": 1,
+  "expr": "05_Frustrated",
+  "ssim": 0.966,
+  "psnr": 27.7
+ },
+ {
+  "strip": 2,
+  "expr": "01_Confident_Neutral",
+  "ssim": 0.974,
+  "psnr": 26.6
+ },
+ {
+  "strip": 2,
+  "expr": "02_Thinking",
+  "ssim": 0.978,
+  "psnr": 27.2
+ },
+ {
+  "strip": 2,
+  "expr": "03_Surprised",
+  "ssim": 0.987,
+  "psnr": 29.0
+ },
+ {
+  "strip": 2,
+  "expr": "04_Victorious",
+  "ssim": 0.977,
+  "psnr": 27.0
+ },
+ {
+  "strip": 2,
+  "expr": "05_Frustrated",
+  "ssim": 0.955,
+  "psnr": 24.5
+ },
+ {
+  "strip": 3,
+  "expr": "01_Confident_Neutral",
+  "ssim": 0.986,
+  "psnr": 29.4
+ },
+ {
+  "strip": 3,
+  "expr": "02_Thinking",
+  "ssim": 0.988,
+  "psnr": 30.3
+ },
+ {
+  "strip": 3,
+  "expr": "03_Surprised",
+  "ssim": 0.992,
+  "psnr": 31.0
+ },
+ {
+  "strip": 3,
+  "expr": "04_Victorious",
+  "ssim": 0.988,
+  "psnr": 29.3
+ },
+ {
+  "strip": 3,
+  "expr": "05_Frustrated",
+  "ssim": 0.983,
+  "psnr": 28.1
+ },
+ {
+  "strip": 4,
+  "expr": "01_Confident_Neutral",
+  "ssim": 0.963,
+  "psnr": 24.6
+ },
+ {
+  "strip": 4,
+  "expr": "02_Thinking",
+  "ssim": 0.971,
+  "psnr": 25.9
+ },
+ {
+  "strip": 4,
+  "expr": "03_Surprised",
+  "ssim": 0.967,
+  "psnr": 25.3
+ },
+ {
+  "strip": 4,
+  "expr": "04_Victorious",
+  "ssim": 0.976,
+  "psnr": 26.4
+ },
+ {
+  "strip": 4,
+  "expr": "05_Frustrated",
+  "ssim": 0.974,
+  "psnr": 26.1
+ }
+]

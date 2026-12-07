@@ -1,0 +1,13 @@
+{
+ "glb": "_p.glb",
+ "load_to_ready_ms": 343,
+ "steady_median_ms": 58.9,
+ "steady_p95_ms": 77.2,
+ "first_show": [],
+ "render_info": {
+  "calls": 2,
+  "triangles": 100096,
+  "textures": 2,
+  "geometries": 1
+ }
+}
