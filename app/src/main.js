@@ -3,9 +3,13 @@ import { CharacterViewer } from './viewer.js';
 import { Diagnostics, MemorySampler, deviceInfo } from './diag.js';
 import * as Models from './core/models.js';
 import { APP_VERSION, VIEW } from './core/metadata.js';
+import { buildTouchPackage } from './core/touchpkg.js';
 
 const $ = (id) => document.getElementById(id), qs = new URLSearchParams(location.search);
 const diag = new Diagnostics(), sampler = new MemorySampler();
+// Careful memory mode: on by default for phones that report <= 4 GB or are iOS (unverified heuristic); ?careful=0/1 overrides.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const careful = qs.has('careful') ? qs.get('careful') === '1' : (isIOS || (navigator.deviceMemory && navigator.deviceMemory <= 4) || false);
 let viewer = null, cur = null, kind = 'strip', worker = null, modelState = {}, view = 'home', busy = false;
 
 // ---------------------------------------------------------------- helpers
@@ -30,7 +34,7 @@ async function refreshModels() {
   modelState = await Models.status(); const ul = $('modelList'); ul.innerHTML = '';
   for (const [n, m] of Object.entries(modelState)) {
     const li = document.createElement('li'); const need = Object.entries(NEED).filter(([, a]) => a.includes(n)).map(([k]) => k).filter(k => k !== 'auto');
-    li.innerHTML = `<span>${m.label}<br><span class="muted small">${fmtMB(m.bytes)} · for ${m.needed_for.join(' + ')}${m.optional ? ' · optional' : ''}</span></span>`;
+    li.innerHTML = `<span>${m.label}<br><span class="muted small">${fmtMB(m.bytes)} · for ${m.needed_for.join(' + ')}${m.optional ? ' · optional' : ''}${m.license_status ? ' · licence: ' + m.license_status.split(' (')[0] : ''}</span></span>`;
     const t = document.createElement('span'); if (m.installed) { t.className = 'tag ok'; t.textContent = 'installed'; } else { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = 'Download'; b.onclick = () => installModels([n]); t.appendChild(b); }
     li.appendChild(t); ul.appendChild(li);
   }
@@ -101,7 +105,7 @@ async function runCreate(bytes, type, k, name, { quiet = false } = {}) {
 $('cancelBtn').onclick = () => { if (worker) { worker.postMessage({ type: 'cancel' }); $('stage').textContent = 'Cancelling…'; const w = worker; setTimeout(() => { if (worker === w) { w.terminate(); worker = null; busy = false; diag.endRun({ ok: false, error: 'cancelled' }); show('home'); } }, 4000); } };
 
 // ---------------------------------------------------------------- preview / export
-async function ensureViewer() { if (!viewer) { viewer = new CharacterViewer($('canvas'), { dprCap: +(qs.get('dpr') || 2), preserve: qs.has('preserve') }); viewer.onFrame = updateBadge; window.__viewer = viewer; } }
+async function ensureViewer() { if (!viewer) { viewer = new CharacterViewer($('canvas'), { dprCap: +(qs.get('dpr') || 2), preserve: qs.has('preserve') }); viewer.lazyUpload = careful; viewer.onFrame = updateBadge; window.__viewer = viewer; } }
 let badgeT = 0;
 function updateBadge(t) { if (t - badgeT < 100) return; badgeT = t; const { az } = viewer.angles, rec = viewer.meta?.view?.recommended_limit_deg ?? VIEW.recommended_limit_deg; const b = $('angleBadge'); b.textContent = `${az >= 0 ? '+' : ''}${az.toFixed(0)}°`; b.classList.toggle('beyond', Math.abs(az) > rec + 0.5); }
 function showPreview(info) {
@@ -115,6 +119,16 @@ function showPreview(info) {
 $('adv').onchange = (e) => viewer.setLimit(e.target.checked); $('resetView').onclick = () => viewer.resetView();
 const fname = () => `${cur.name}-${stamp()}.glb`;
 $('exportBtn').onclick = () => { download(new Blob([cur.glb], { type: 'model/gltf-binary' }), fname()); $('exportMsg').textContent = 'Saved. The GLB opens in Blender, three.js, Babylon.js, Godot, Unity and most 3D viewers.'; };
+$('pkgBtn').onclick = async () => {
+  if (!cur) return; const b = $('pkgBtn'); b.disabled = true;
+  try {
+    const glb = cur.glb instanceof Uint8Array ? cur.glb : new Uint8Array(cur.glb);
+    const r = await buildTouchPackage(glb, { name: cur.name, progress: m => { $('exportMsg').textContent = 'Preparing package: ' + m; } });
+    const f = new File([r.blob], r.filename, { type: 'application/zip' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Touch character' }); $('exportMsg').textContent = 'Shared ' + r.filename; return; } catch (e) { if (e.name === 'AbortError') { $('exportMsg').textContent = 'Share cancelled.'; return; } } }
+    download(r.blob, r.filename); $('exportMsg').textContent = `Saved ${r.filename} (${fmtMB(r.blob.size)}). In Touch Chess: Characters → Import package…`;
+  } catch (e) { $('exportMsg').textContent = 'Package export failed: ' + e.message; } finally { b.disabled = false; }
+};
 $('shareBtn').onclick = async () => { const f = new File([cur.glb], fname(), { type: 'model/gltf-binary' }); try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Touch character' }); else $('exportMsg').textContent = 'Sharing files is not supported here. Use Export.'; } catch (e) { if (e.name !== 'AbortError') $('exportMsg').textContent = 'Share failed: ' + e.message; } };
 $('newBtn').onclick = () => { show('home'); };
 $('saveBtn').onclick = async () => { try { const thumb = await thumbOf(); await lib.put({ id: Date.now() + '', name: cur.name, created: Date.now(), kind: cur.kind, size: cur.glb.byteLength, blob: new Blob([cur.glb], { type: 'model/gltf-binary' }), thumb }); $('exportMsg').textContent = 'Saved to the library.'; } catch (e) { $('exportMsg').textContent = 'Could not save (storage full?): ' + e.message; } };
@@ -145,7 +159,7 @@ function renderSys() { deviceInfo().then(d => { $('sysInfo').textContent = `${d.
   $('envType').value = diag.envLabel.type; $('envLabel').value = diag.envLabel.label; $('envNotes').value = diag.envLabel.notes; }
 ['envType', 'envLabel', 'envNotes'].forEach(id => $(id).onchange = () => diag.setEnv({ type: $('envType').value, label: $('envLabel').value, notes: $('envNotes').value }));
 const out = (t) => { $('testOut').textContent += t + '\n'; };
-async function reportObj(extra) { return diag.report(extra); }
+async function reportObj(extra) { return diag.report({ careful_memory_mode: careful, ...extra }); }
 $('runTest').onclick = async () => {
   if (busy) return; if (!NEED.strip.every(n => modelState[n]?.installed)) { out('Install the depth model first (Create tab).'); return; }
   $('testOut').textContent = ''; diag.setEnv({ type: $('envType').value, label: $('envLabel').value, notes: $('envNotes').value });

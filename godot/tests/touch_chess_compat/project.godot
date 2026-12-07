@@ -1,0 +1,7 @@
+config_version=5
+[application]
+config/name="pkgtest"
+[autoload]
+Store="*res://core/store.gd"
+Settings="*res://core/settings.gd"
+Characters="*res://core/characters.gd"

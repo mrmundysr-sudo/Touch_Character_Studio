@@ -1,0 +1,64 @@
+# Deploys app/ to GitHub Pages (HTTPS) so a phone can open the Studio from a plain URL.
+# One-time owner step: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# URL after the first successful run:  https://mrmundysr-sudo.github.io/Touch_Character_Studio/
+#
+# Build and publish are separate jobs (publish can be re-run without rebuilding).
+# Only models whose licence is cleared for redistribution are hosted (see docs/MODEL_LICENSING.md):
+#   Depth Anything V2 Small (Apache-2.0) and the MediaPipe Face Landmarker (Apache-2.0).
+# Every file is verified against the SHA-256 pinned below before it is published.
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/pages.yml', 'LICENSE', 'NOTICE', 'docs/MODEL_LICENSING.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore model cache
+        id: mc
+        uses: actions/cache@v4
+        with:
+          path: models-cache
+          key: models-v1-afb6a5c2-64184e22
+      - name: Fetch and verify hosted models
+        run: |
+          set -euo pipefail
+          mkdir -p models-cache
+          get() { # url file sha256
+            if [ -s "models-cache/$2" ] && echo "$3  models-cache/$2" | sha256sum -c --quiet -; then return; fi
+            curl -fL --retry 4 -o "models-cache/$2" "$1"
+            echo "$3  models-cache/$2" | sha256sum -c -
+          }
+          get https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx depth_small_fp32.onnx afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c
+          get https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task face_landmarker.task 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+      - name: Assemble site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/models
+          rsync -a --exclude tests --exclude tools --exclude node_modules --exclude serve.py app/ _site/
+          cp models-cache/* _site/models/
+          cp LICENSE NOTICE docs/MODEL_LICENSING.md _site/
+          touch _site/.nojekyll
+          echo "commit=$GITHUB_SHA" > _site/BUILD.txt
+          (cd _site && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          du -sh _site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

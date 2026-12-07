@@ -35,4 +35,16 @@ const glbJson = (p) => { const b = fs.readFileSync(p); const jl = b.readUInt32LE
     const p = path.join(root, file); if (!fs.existsSync(p)) { ok(false, 'fixture missing ' + file); continue; } const j = glbJson(p), l = readMetadata(j);
     ok(l.legacy && l.generator.upgraded_from === want, `legacy fixture ${path.basename(file)} → upgraded in memory (${want}), kind=${l.source.kind}, poses=${l.poses.length}`);
     if (l.source.kind === 'strip') ok(l.poses.length === 5 && l.poses[0].id === EXPRESSIONS[0], '  5 poses recovered'); } }
+// --- Touch package (.touchcharacter): zip validity, frame fitting, v1 compatibility
+{ const tp = await import('../src/core/touchpkg.js'); const zlib = require('child_process');
+  ok(tp.crc32(new TextEncoder().encode('123456789')) === 0xcbf43926, 'CRC-32 matches the standard check value');
+  const src = new Uint8Array(100 * 200 * 4); for (let i = 0; i < 100 * 200; i++) { src[i * 4] = 200; src[i * 4 + 1] = 50; src[i * 4 + 2] = 10; src[i * 4 + 3] = i % 100 < 50 ? 255 : 0; }
+  const fr = tp.fitFrame(src, 100, 200); ok(fr.length === 480 * 800 * 4, 'frame is 480x800 RGBA');
+  const px = (x, y) => fr.subarray((y * 480 + x) * 4, (y * 480 + x) * 4 + 4);
+  ok(px(100, 799)[3] === 255 && px(100, 799)[0] === 200, 'opaque pixel keeps its colour, bottom row filled (bottom aligned)'); ok(px(10, 400)[3] === 0, 'outside the character stays transparent');
+  ok(px(200, 400)[3] === 255 && px(300, 400)[3] === 0 && px(20, 400)[3] === 0, 'character is horizontally centred; transparent half stays transparent');
+  const g = tp.parseGLB(fs.readFileSync(path.join(root, 'docs/samples/strip4_phase1b.glb'))); ok(g.json.nodes.length >= 5, 'parseGLB reads a Phase 1B file');
+  const ft = tp.frontTextures(new Uint8Array(fs.readFileSync(path.join(root, 'docs/samples/strip4_phase1b.glb')))); ok(ft.distinct && tp.TC_EXPR.every(e => ft.png[e]?.length > 1000), 'five distinct front textures found (legacy file)');
+  const z = await tp.zipStore([{ name: 'a.txt', data: new TextEncoder().encode('hello') }, { name: 'b.bin', data: new Uint8Array([1, 2, 3]) }]).arrayBuffer();
+  fs.writeFileSync('/tmp/_tc.zip', Buffer.from(z)); const r = zlib.spawnSync('python3', ['-c', "import zipfile;z=zipfile.ZipFile('/tmp/_tc.zip');assert z.testzip() is None;assert z.read('a.txt')==b'hello' and z.read('b.bin')==bytes([1,2,3]);print('ok')"]); ok(r.status === 0, 'zip written by zipStore is a valid zip (Python zipfile reads and CRC-checks it)'); }
 console.log(fails ? `\n${fails} FAILED` : '\nall unit tests passed'); process.exit(fails ? 1 : 0);

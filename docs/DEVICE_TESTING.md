@@ -74,3 +74,40 @@ Provisional acceptance targets (proposals, **not yet validated** against any dev
 * **Texture memory.** All 10 textures are uploaded at load (about 104 MB GPU for a strip) to avoid hitches when switching; this may need to become lazy on low-end GPUs. Measure first.
 * **Thermal throttling.** The first run may be faster than the third. The report keeps every run.
 * **Large GLB export.** 30–35 MB: check that *Export* and *Share* succeed on the device (some share sheets reject large files).
+
+## 7. Phase 2A: the end-to-end phone test (create on the phone → use in Touch Chess)
+
+**Everything below is a checklist. None of it has been run on a physical device by the author.** Record results in `docs/device_results/` and label each as `physical`.
+
+### 7.1 Open the app over HTTPS (one owner step first)
+
+The repository has a GitHub Pages workflow (`.github/workflows/pages.yml`). The owner must set **Settings → Pages → Build and deployment → Source: GitHub Actions** once (this session could not call the Pages API: the environment's proxy blocks it). After the workflow succeeds the app is at
+
+> `https://mrmundysr-sudo.github.io/Touch_Character_Studio/`
+
+(The URL is **not yet confirmed to work**; confirm in the Actions tab that *pages* succeeded, then open it.) The first visit installs the service worker and reloads once so threaded WASM turns on; the page shows a banner if isolation failed. The depth and face models are served from the same site (`models/`), so *Download* in the app needs no third-party host. The two photo-path segmentation models are not hosted (`MODEL_LICENSING.md`).
+
+### 7.2 Android (Chrome)
+
+1. Open the URL, *Create → On-device models → Download* (depth ≈ 99 MB, strip path needs only this).
+2. *Create* with `app/samples/sample_strip.webp` or a real strip → *Export for Touch games* → share to Files/Touch Chess, or save.
+3. *Device test* → choose **physical device** → run the standard test 3×; in parallel from a computer: `app/tools/android_measure.sh com.android.chrome 600 run.csv` (needs adb + USB debugging).
+4. Touch Chess → Characters → Import package… → pick the `.touchcharacter`. Check: appears in list, *Play as this character*, all five expressions show in a game.
+
+### 7.3 iOS (Safari 16.4+)
+
+HTTPS URL only. Same steps; "Share…" gives the iOS share sheet (AirDrop / Save to Files). Add to Home Screen is optional. Measure with a Mac: Safari → Develop → device. Known risk: Safari may end the tab on high memory (the report's `previous_run_incomplete` records that).
+
+### 7.4 Careful memory mode
+
+On devices reporting ≤ 4 GB or on iOS the app starts in *careful memory mode* (`?careful=1` forces it, `?careful=0` disables it): the 3D preview does not pre-upload every texture (less GPU memory, a small hitch the first time each expression is shown). It never lowers texture size or style. The heuristic and its effect are **unmeasured**; the report records `careful_memory_mode`.
+
+### 7.5 Pass/fail record for the immediate goal
+
+| Step | Result (fill in) |
+|---|---|
+| Character created on a physical phone without crash | |
+| Export for Touch games produced a file | |
+| File reached Touch Chess (share/Files) | |
+| Touch Chess imported it | |
+| Character visible and correct in all five expressions | |

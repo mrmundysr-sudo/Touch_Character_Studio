@@ -3,5 +3,13 @@ Copyright 2026 Mundy Morning Studios
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Third-party components and models keep their own licences; see docs/PHASE1_REPORT.md section 4.
-Vendored: three.js (MIT) in prototype/viewer/vendor/three/.
+Third-party components and models keep their own licences; see docs/MODEL_LICENSING.md
+(audit) and docs/PHASE1_REPORT.md section 4.
+
+Models hosted with the public web app (Apache-2.0):
+  - Depth Anything V2 Small (Lihe Yang et al.), ONNX export by onnx-community.
+    https://github.com/DepthAnything/Depth-Anything-V2  (only the Small model is Apache-2.0)
+  - MediaPipe Face Landmarker, Google LLC. https://ai.google.dev/edge/mediapipe
+
+Vendored code (app/vendor, see app/vendor/VENDOR.md):
+  three.js (MIT), OpenCV.js (Apache-2.0), ONNX Runtime Web (MIT), MediaPipe Tasks Vision (Apache-2.0).

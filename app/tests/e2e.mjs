@@ -48,6 +48,8 @@ try {
     await page.uncheck('#adv'); await page.waitForTimeout(300);
     const info = await page.evaluate(() => window.__viewer.info()); ok(info.textures === 10 && info.draw_calls <= 3, 'GPU resources as designed', JSON.stringify(info));
     const f = await exportGlb('strip.glb'); const v = validate(f); ok(v.status === 0, 'exported strip GLB passes the Khronos validator', v.stdout.toString().trim().split('\n')[0].replace(f + ': ', ''));
+    { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#pkgBtn')]); const pf = path.join(TMP, 'strip.touchcharacter'); await dl.saveAs(pf);
+      const zr = spawnSync('python3', ['-c', `import zipfile,json,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;n=set(z.namelist());assert {'manifest.json','touchchar.json','character.glb','confident.png','frustrated.png'}<=n;m=json.loads(z.read('manifest.json'));t=json.loads(z.read('touchchar.json'));assert m['version']==1 and t['format']=='touch-character-package' and t['frames']['distinct_per_expression'];print('ok')`, pf]); ok(zr.status === 0, 'Export for Touch games: valid .touchcharacter (v1 manifest + touchchar.json + 5 frames + GLB)', (zr.stderr || '').toString().slice(-200)); }
     const m = await page.evaluate(() => window.__tc.diag.history.at(-1)); ok(m.ok && m.wall_s > 0 && m.glb_bytes > 1e6, 'run recorded in diagnostics', `wall ${m.wall_s}s, ${(m.glb_bytes / 1e6).toFixed(1)} MB`);
     fs.copyFileSync(f, path.join(TMP, 'keep_strip.glb'));
   }

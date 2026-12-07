@@ -47,7 +47,8 @@ export class CharacterViewer {
     if (poseNodes.length > 1) { this.poses = poseNodes; this.setPose(poseNodes[0].name, false); }
     else if (this.morphMesh) this.setPose(Object.keys(this.morphMesh.morphTargetDictionary)[0], false);
     // upload every texture now so the first display of each pose does not hitch
-    this.group.traverse(o => { if (o.isMesh && o.material?.map) this.renderer.initTexture(o.material.map); });
+    // (careful memory mode: skip the prewarm, textures upload when a pose is first shown; saves GPU memory at the price of one small hitch per pose)
+    if (!this.lazyUpload) this.group.traverse(o => { if (o.isMesh && o.material?.map) this.renderer.initTexture(o.material.map); });
     this.setLimit(this.advanced); this.resetView(); this.warnings = this.meta.warnings || [];
     return { meta: this.meta, poses: this.poseNames() };
   }
