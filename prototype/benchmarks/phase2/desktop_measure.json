@@ -1,0 +1,416 @@
+{
+ "category": "desktop (headless Chromium, software GL): not a physical-device result",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "cores": 4,
+ "ram_gb": 16,
+ "method": "fresh browser per run; PSS summed over all Chromium processes (OS value)",
+ "runs": [
+  {
+   "label": "strip run 1",
+   "ok": true,
+   "wall_s": 24.5,
+   "viewer_load_s": 0.48,
+   "glb_mb": 29.7,
+   "idle_pss_mb": 199,
+   "peak_pss_mb": 1055,
+   "peak_above_idle_mb": 856,
+   "after_create_pss_mb": 626,
+   "after_render_sweep_pss_mb": 606,
+   "stages": [
+    {
+     "e": "01_Confident_Neutral",
+     "depth_s": 3.08,
+     "mesh_s": 1.62,
+     "encode_s": 1.18
+    },
+    {
+     "e": "02_Thinking",
+     "depth_s": 2.1,
+     "mesh_s": 1.18,
+     "encode_s": 1.27
+    },
+    {
+     "e": "03_Surprised",
+     "depth_s": 2.11,
+     "mesh_s": 0.94,
+     "encode_s": 1.23
+    },
+    {
+     "e": "04_Victorious",
+     "depth_s": 1.85,
+     "mesh_s": 1.23,
+     "encode_s": 1.19
+    },
+    {
+     "e": "05_Frustrated",
+     "depth_s": 1.83,
+     "mesh_s": 1.43,
+     "encode_s": 1.19
+    }
+   ],
+   "render_software_gl": {
+    "orbit_recommended_range": {
+     "frames": 111,
+     "fps_avg": 28,
+     "median_ms": 33.3,
+     "p95_ms": 50,
+     "p99_ms": 50,
+     "max_ms": 50,
+     "janky_pct": 0
+    },
+    "expression_switching": {
+     "frames": 106,
+     "fps_avg": 26.7,
+     "median_ms": 33.3,
+     "p95_ms": 50,
+     "p99_ms": 50,
+     "max_ms": 66.7,
+     "janky_pct": 0.9
+    },
+    "orbit_advanced_range": {
+     "frames": 92,
+     "fps_avg": 23.5,
+     "median_ms": 50,
+     "p95_ms": 50,
+     "p99_ms": 66.7,
+     "max_ms": 66.7,
+     "janky_pct": 0
+    },
+    "render_info": {
+     "draw_calls": 3,
+     "triangles": 105708,
+     "textures": 10,
+     "geometries": 10
+    },
+    "canvas": {
+     "css_w": 390,
+     "css_h": 448,
+     "pixel_ratio": 1
+    }
+   },
+   "pss_series": [
+    [
+     0,
+     303
+    ],
+    [
+     2,
+     736
+    ],
+    [
+     4,
+     758
+    ],
+    [
+     6,
+     775
+    ],
+    [
+     8,
+     798
+    ],
+    [
+     10,
+     771
+    ],
+    [
+     12,
+     822
+    ],
+    [
+     14,
+     856
+    ],
+    [
+     16,
+     912
+    ],
+    [
+     18,
+     812
+    ],
+    [
+     20,
+     768
+    ],
+    [
+     22,
+     826
+    ],
+    [
+     24,
+     799
+    ],
+    [
+     26,
+     1055
+    ],
+    [
+     28,
+     626
+    ],
+    [
+     30,
+     625
+    ],
+    [
+     32,
+     628
+    ],
+    [
+     34,
+     631
+    ],
+    [
+     36,
+     631
+    ],
+    [
+     38,
+     606
+    ]
+   ]
+  },
+  {
+   "label": "strip run 2",
+   "ok": true,
+   "wall_s": 24.4,
+   "viewer_load_s": 0.45,
+   "glb_mb": 29.7,
+   "idle_pss_mb": 201,
+   "peak_pss_mb": 1081,
+   "peak_above_idle_mb": 880,
+   "after_create_pss_mb": 620,
+   "after_render_sweep_pss_mb": 620,
+   "stages": [
+    {
+     "e": "01_Confident_Neutral",
+     "depth_s": 2.8,
+     "mesh_s": 1.56,
+     "encode_s": 1.28
+    },
+    {
+     "e": "02_Thinking",
+     "depth_s": 2.22,
+     "mesh_s": 1.05,
+     "encode_s": 1.23
+    },
+    {
+     "e": "03_Surprised",
+     "depth_s": 1.95,
+     "mesh_s": 1.08,
+     "encode_s": 1.17
+    },
+    {
+     "e": "04_Victorious",
+     "depth_s": 2.14,
+     "mesh_s": 1.24,
+     "encode_s": 1.34
+    },
+    {
+     "e": "05_Frustrated",
+     "depth_s": 1.82,
+     "mesh_s": 1.29,
+     "encode_s": 1.22
+    }
+   ],
+   "render_software_gl": null,
+   "pss_series": [
+    [
+     0,
+     291
+    ],
+    [
+     2,
+     743
+    ],
+    [
+     4,
+     763
+    ],
+    [
+     6,
+     776
+    ],
+    [
+     8,
+     803
+    ],
+    [
+     10,
+     825
+    ],
+    [
+     12,
+     838
+    ],
+    [
+     14,
+     758
+    ],
+    [
+     16,
+     821
+    ],
+    [
+     18,
+     764
+    ],
+    [
+     20,
+     829
+    ],
+    [
+     22,
+     807
+    ],
+    [
+     24,
+     804
+    ],
+    [
+     26,
+     1081
+    ]
+   ]
+  },
+  {
+   "label": "photo run 1 (p3_beard.jpg)",
+   "ok": true,
+   "wall_s": 16.5,
+   "viewer_load_s": 0.09,
+   "glb_mb": 4.3,
+   "idle_pss_mb": 200,
+   "peak_pss_mb": 1606,
+   "peak_above_idle_mb": 1406,
+   "after_create_pss_mb": 1434,
+   "after_render_sweep_pss_mb": 334,
+   "stages": {
+    "kind": "photo",
+    "landmarks_s": 0.22,
+    "matting_s": 8.38,
+    "style_s": 3.23,
+    "depth_s": 3.08,
+    "mesh_s": 0.16,
+    "verts": 25536,
+    "tris": 50028,
+    "culled_steep": 710,
+    "glb_bytes": 4498416,
+    "timings": {
+     "total_s": 16.05
+    },
+    "input": {
+     "w": 1280,
+     "h": 1706
+    },
+    "memory_end": {}
+   },
+   "render_software_gl": {
+    "orbit_recommended_range": {
+     "frames": 111,
+     "fps_avg": 27.9,
+     "median_ms": 33.3,
+     "p95_ms": 50,
+     "p99_ms": 50,
+     "max_ms": 50,
+     "janky_pct": 0
+    },
+    "expression_switching": {
+     "frames": 109,
+     "fps_avg": 27.5,
+     "median_ms": 33.3,
+     "p95_ms": 50,
+     "p99_ms": 66.7,
+     "max_ms": 66.7,
+     "janky_pct": 3.7
+    },
+    "orbit_advanced_range": {
+     "frames": 103,
+     "fps_avg": 26.2,
+     "median_ms": 33.3,
+     "p95_ms": 50,
+     "p99_ms": 50,
+     "max_ms": 66.7,
+     "janky_pct": 1
+    },
+    "render_info": {
+     "draw_calls": 2,
+     "triangles": 100056,
+     "textures": 2,
+     "geometries": 1
+    },
+    "canvas": {
+     "css_w": 390,
+     "css_h": 448,
+     "pixel_ratio": 1
+    }
+   },
+   "pss_series": [
+    [
+     0,
+     278
+    ],
+    [
+     2,
+     1110
+    ],
+    [
+     4,
+     1421
+    ],
+    [
+     6,
+     1449
+    ],
+    [
+     8,
+     1592
+    ],
+    [
+     10,
+     1463
+    ],
+    [
+     12,
+     1354
+    ],
+    [
+     14,
+     1441
+    ],
+    [
+     16,
+     1338
+    ],
+    [
+     18,
+     1434
+    ],
+    [
+     20,
+     375
+    ],
+    [
+     22,
+     375
+    ],
+    [
+     24,
+     375
+    ],
+    [
+     26,
+     334
+    ],
+    [
+     28,
+     334
+    ],
+    [
+     30,
+     334
+    ]
+   ]
+  }
+ ]
+}

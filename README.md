@@ -2,9 +2,18 @@
 
 **Turn yourself into a character.** Free, open-source, fully local photo → stylized 3D character, by Mundy Morning Studios.
 
-License: Apache-2.0. Status: **Phase One (research + prototype).** Read [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md) for measured results, limitations, licensing and next steps. No application UI and no release builds exist yet.
+License: Apache-2.0. Status: **Phase Two: working app for device testing.** An installable web app in [`app/`](app) creates, previews and exports characters entirely on-device. It has been tested in headless desktop Chromium only; **no physical-device measurements exist yet** (protocol: [`docs/DEVICE_TESTING.md`](docs/DEVICE_TESTING.md)). Reports: [Phase 1](docs/PHASE1_REPORT.md), [Phase 1B](docs/PHASE1B_REPORT.md), [Phase 2](docs/PHASE2_REPORT.md).
 
-## Try the prototype
+## Run the app (Phase Two)
+```bash
+python3 app/serve.py --port 8000 --models prototype/models     # open http://localhost:8000
+```
+Import a five-expression strip (or a single photo) → create → rotate and switch expressions → export a standard **GLB**. Everything runs in the browser/WASM on your device: no accounts, no uploads, no telemetry. On a phone, see [`docs/DEVICE_TESTING.md`](docs/DEVICE_TESTING.md). Details: [`app/README.md`](app/README.md).
+
+* Character file format, versioning and backward compatibility: [`docs/CHARACTER_FORMAT.md`](docs/CHARACTER_FORMAT.md)
+* How arms/hands, rigging, attachment points, standard actions and ±60° side views will plug in later (design only, not implemented): [`docs/FUTURE_CAPABILITIES.md`](docs/FUTURE_CAPABILITIES.md)
+
+## Python reference implementation (Phase 1/1B, quality baseline)
 ```bash
 cd prototype
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt

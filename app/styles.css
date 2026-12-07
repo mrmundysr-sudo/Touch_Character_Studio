@@ -16,7 +16,7 @@ button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible{
 .models,.lib{list-style:none;padding:0;margin:8px 0}.models li,.lib li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}.tag.ok{color:var(--ok);border-color:var(--ok)}
 .bar{height:12px;background:#1f1b16;border-radius:99px;overflow:hidden;margin:16px 0 10px}#barFill{height:100%;width:0;background:var(--acc);transition:width .3s}
-.stage{position:relative;height:min(64vh,640px);min-height:340px;border-radius:14px;overflow:hidden;background:#2b2620;border:1px solid var(--line);margin-bottom:12px;touch-action:none}
+.stage{position:relative;height:min(50vh,600px);min-height:300px;border-radius:14px;overflow:hidden;background:#2b2620;border:1px solid var(--line);margin-bottom:12px;touch-action:none}
 canvas{width:100%;height:100%;display:block}.badge{position:absolute;left:10px;top:10px;background:#0008;padding:3px 9px;border-radius:99px;font-size:13px;font-variant-numeric:tabular-nums}.badge.beyond{background:#a5381ccc}
 .loadmsg{position:absolute;inset:0;display:grid;place-items:center;background:#2b2620cc}
 .poses{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.poses button{background:transparent;color:var(--ink);border:1px solid var(--line);flex:0 0 auto}.poses button.on{background:var(--acc2);color:#2b2620;border-color:var(--acc2)}

@@ -25,7 +25,7 @@ function memory() {
 }
 async function session(name) {
   const buf = await mods.models.getBuffer(name);
-  return ort.InferenceSession.create(new Uint8Array(buf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  return ort.InferenceSession.create(new Uint8Array(buf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableCpuMemArena: false, enableMemPattern: false });
 }
 async function loadImage(bytes, type) {
   if (bytes.byteLength > 120 * 1048576) throw new mods.strip.InputError('Image file is larger than 120 MB.');
@@ -65,25 +65,28 @@ async function create({ bytes, mime, kind, options }) {
     const k = kind === 'auto' || !kind ? (img.w / img.h >= 2.2 ? 'strip' : 'photo') : kind;
     const st = await m.models.status(); const need = Object.entries(st).filter(([, v]) => !v.installed && v.needed_for.includes(k) && !v.optional).map(([n]) => n);
     if (need.length) throw new m.strip.InputError('Models not installed: ' + need.join(', '));
-    const tInit = performance.now(); progress(0.01, 'Loading depth model');
-    const depthSess = await session('depth'); sessions.push(depthSess);
-    const hooks = { depthFn: m.depth.makeDepthFn(ort, depthSess), progress, cancelled: () => cancelled, memory,
+    // Sessions are created lazily and (photo path) released right after use, so peak memory is the largest single
+    // model rather than the sum of all models.
+    const lazy = (name, make, each) => { let s = null; return async (...a) => {
+      if (!s) { s = await session(name); sessions.push(s); }
+      try { return await make(s)(...a); } finally { if (each) { sessions.splice(sessions.indexOf(s), 1); await s.release(); s = null; } } }; };
+    const hooks = { depthFn: lazy('depth', (s) => m.depth.makeDepthFn(ort, s), k !== 'strip'), progress, cancelled: () => cancelled, memory,
       models: Object.fromEntries(Object.entries(st).filter(([n, v]) => v.installed && v.needed_for.includes(k)).map(([n, v]) => [n, { file: v.file, sha256: v.sha256 }])) };
-    const loadModels_s = (performance.now() - tInit) / 1000; let res;
+    let res;
     if (k === 'strip') {
       hooks.matteFn = async (tile, h, w) => { // only for opaque strips: person cut-out
         if (!st.matte_person.installed) throw new m.strip.InputError('This strip has no transparent background. Install the "Person cut-out" model, or export the strip with a transparent background.');
-        const s = await session('matte_person'); try { const rgb = new Uint8Array(w * h * 3); for (let i = 0; i < w * h; i++) { rgb[i * 3] = tile[i * 4]; rgb[i * 3 + 1] = tile[i * 4 + 1]; rgb[i * 3 + 2] = tile[i * 4 + 2]; }
-          return await m.matte.makeU2Net(ort, s)(rgb, h, w); } finally { await s.release(); } };
+        const rgb = new Uint8Array(w * h * 3); for (let i = 0; i < w * h; i++) { rgb[i * 3] = tile[i * 4]; rgb[i * 3 + 1] = tile[i * 4 + 1]; rgb[i * 3 + 2] = tile[i * 4 + 2]; }
+        return lazy('matte_person', (s) => m.matte.makeU2Net(ort, s), true)(rgb, h, w); };
       res = await m.strip.createStrip(img, hooks, options || {});
     } else {
       hooks.landmarkFn = await landmarkFn();
-      const u2s = await session('matte_person'); sessions.push(u2s); hooks.u2 = m.matte.makeU2Net(ort, u2s);
-      if (st.matte_object.installed) { const iss = await session('matte_object'); sessions.push(iss); hooks.isnet = m.matte.makeISNet(ort, iss); }
+      hooks.u2 = lazy('matte_person', (s) => m.matte.makeU2Net(ort, s), true);
+      if (st.matte_object.installed) hooks.isnet = lazy('matte_object', (s) => m.matte.makeISNet(ort, s), true);
       res = await m.photo.createPhoto(img, hooks, options || {});
     }
     const total_s = (performance.now() - t0) / 1000;
-    res.report.timings = { total_s: +total_s.toFixed(2), model_load_s: +loadModels_s.toFixed(2) }; res.report.input = { w: img.w, h: img.h };
+    res.report.timings = { total_s: +total_s.toFixed(2) }; res.report.input = { w: img.w, h: img.h };
     res.report.memory_end = memory();
     post('done', { kind: k, glb: res.glb.buffer, meta: res.meta, report: res.report }, [res.glb.buffer]);
   } finally { for (const s of sessions) { try { await s.release(); } catch {} } try { landmarker?.close(); } catch {} landmarker = null; }
