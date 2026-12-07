@@ -24,6 +24,16 @@ After the first report you supplied four real Touch Chess strips (`examples/touc
 - Limitations seen: (a) some beige patches where semi-transparent glow/blobs in the alpha were meshed; (b) the three "impact" burst marks are mostly lost at the current mesh resolution; (c) depth is estimated from a drawing so hands/arms are plausible but not exact; (d) edge stretching beyond ~30° rotation, same as the photo path; (e) panel split assumes equal widths; (f) pose variants differ in shoulder/hand position so switching shows a small jump — no blending; (g) no automatic strip generation from a photo — that still needs an external generator (`docs/STRIP_PROMPT.md`) or a local image-to-image model (next step 2).
 - Only 4 strips were tested, all produced by the same generator.
 
+## 1c. Photo path on five varied public-domain portraits (`examples/test_portraits/`)
+
+Per decision, the five-expression strip is the primary input; the photo path is the fallback. Tested for robustness: hat + glasses, beard, voluminous hair, darker and lighter skin, and a painted portrait. Results: `docs/samples/portraits_stages.png` (input / style / depth) and `docs/samples/portraits_expressions.png`.
+
+- **Robust:** all 5 ran end to end (~4 s, ~0.95 GB RAM each); all GLBs validate (0 errors, 0 warnings). Landmarks, depth and style behave sensibly, including hat, glasses, beard and a painting.
+- **Style:** likeness survives, but dark skin renders very heavy (dense hatching); the tone mapping needs per-image adaptation. Not tuned.
+- **Matting flaws:** the flag background leaks into the matte on p3 (flag remnant), and p2 has a jagged cut on one cheek where the scarf/background was clipped.
+- **Expressions (as before):** every one of these photos is smiling, so the warped "expressions" barely differ and open-mouth ones distort teeth. The photo path should not be advertised as producing expressions; it produces one styled pose.
+- Still untested: head turns, dim light, multiple people, closed-eye photos, non-front views.
+
 ## 2. Measured results (this container: 4 CPU cores, 15 GB RAM, no GPU, Linux)
 
 | Pipeline | Stage times | Peak RSS | Output |

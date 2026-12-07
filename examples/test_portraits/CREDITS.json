@@ -1,0 +1,42 @@
+[
+ {
+  "file": "p1_baseline",
+  "title": "File:Mae Jemison - Official portrait of 1987 astronaut candidate.jpg",
+  "license": "Public domain",
+  "artist": "NASA",
+  "credit": "NASA Image and Video Library",
+  "page": "https://commons.wikimedia.org/wiki/File:Mae_Jemison_-_Official_portrait_of_1987_astronaut_candidate.jpg"
+ },
+ {
+  "file": "p2_glasses",
+  "title": "File:Alma Adams official portrait (3x4 cropped).jpg",
+  "license": "Public domain",
+  "artist": "United States Congress",
+  "credit": "https://www.facebook.com/CongresswomanAdams",
+  "page": "https://commons.wikimedia.org/wiki/File:Alma_Adams_official_portrait_(3x4_cropped).jpg"
+ },
+ {
+  "file": "p3_beard",
+  "title": "File:Steven Horsford, official portrait, 116th Congress (3x4).jpg",
+  "license": "Public domain",
+  "artist": "Franmarie Metzler",
+  "credit": "horsford.house.gov",
+  "page": "https://commons.wikimedia.org/wiki/File:Steven_Horsford,_official_portrait,_116th_Congress_(3x4).jpg"
+ },
+ {
+  "file": "p4_hair",
+  "title": "File:Laurel Clark, NASA photo portrait in blue suit.jpg",
+  "license": "Public domain",
+  "artist": "NASA",
+  "credit": "http://science.ksc.nasa.gov/shuttle/missions/sts-107/images/high/KSC-02PD-1055.jpg\n\nhttp://spaceflight.nasa.gov/gallery/",
+  "page": "https://commons.wikimedia.org/wiki/File:Laurel_Clark,_NASA_photo_portrait_in_blue_suit.jpg"
+ },
+ {
+  "file": "p5_bw_vintage",
+  "title": "File:HarryTruman.jpg",
+  "license": "Public domain",
+  "artist": "Greta Kempton",
+  "credit": "Harry S. Truman Library",
+  "page": "https://commons.wikimedia.org/wiki/File:HarryTruman.jpg"
+ }
+]
