@@ -1,0 +1,52 @@
+[
+ {
+  "pose": 0,
+  "tex_rgb_mean_abs_diff_visible": 0.022,
+  "tex_alpha_mean_abs_diff": 0.0,
+  "verts_js": 21224,
+  "verts_ref": 21225,
+  "verts_common": 21219,
+  "depth_diff_mean_head_units": 0.0003,
+  "depth_diff_p99": 0.001
+ },
+ {
+  "pose": 1,
+  "tex_rgb_mean_abs_diff_visible": 0.021,
+  "tex_alpha_mean_abs_diff": 0.0,
+  "verts_js": 21395,
+  "verts_ref": 21399,
+  "verts_common": 21390,
+  "depth_diff_mean_head_units": 0.0003,
+  "depth_diff_p99": 0.0016
+ },
+ {
+  "pose": 2,
+  "tex_rgb_mean_abs_diff_visible": 0.038,
+  "tex_alpha_mean_abs_diff": 0.0,
+  "verts_js": 23885,
+  "verts_ref": 23888,
+  "verts_common": 23876,
+  "depth_diff_mean_head_units": 0.0003,
+  "depth_diff_p99": 0.0014
+ },
+ {
+  "pose": 3,
+  "tex_rgb_mean_abs_diff_visible": 0.031,
+  "tex_alpha_mean_abs_diff": 0.0,
+  "verts_js": 22295,
+  "verts_ref": 22290,
+  "verts_common": 22286,
+  "depth_diff_mean_head_units": 0.0006,
+  "depth_diff_p99": 0.0021
+ },
+ {
+  "pose": 4,
+  "tex_rgb_mean_abs_diff_visible": 0.02,
+  "tex_alpha_mean_abs_diff": 0.0,
+  "verts_js": 22380,
+  "verts_ref": 22377,
+  "verts_common": 22371,
+  "depth_diff_mean_head_units": 0.0006,
+  "depth_diff_p99": 0.0018
+ }
+]

@@ -81,7 +81,7 @@ function runWorker(bytes, type, k, onProgress) {
   });
 }
 async function runCreate(bytes, type, k, name, { quiet = false } = {}) {
-  busy = true; show('create'); const t0 = performance.now(); $('barFill').style.width = '0%'; $('stage').textContent = 'Starting…';
+  busy = true; $('createTitle').textContent = 'Creating your character'; show('create'); const t0 = performance.now(); $('barFill').style.width = '0%'; $('stage').textContent = 'Starting…';
   const run = diag.beginRun({ type: 'create', requested_kind: k, input: { name, bytes: bytes.byteLength }, cross_origin_isolated: !!self.crossOriginIsolated });
   sampler.start(); const timer = setInterval(() => { $('elapsed').textContent = `${((performance.now() - t0) / 1000).toFixed(0)} s`; }, 500);
   const size = bytes.byteLength;
@@ -132,7 +132,12 @@ async function renderLibrary() {
     for (const [t, f] of [['Open', async () => openBuffer(await it.blob.arrayBuffer(), it.name)], ['Export', () => download(it.blob, `${it.name}.glb`)], ['Delete', async () => { await lib.del(it.id); renderLibrary(); }]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = t; b.onclick = f; r.appendChild(b); }
     li.appendChild(r); ul.appendChild(li); }
 }
-async function openBuffer(buf, name) { try { await ensureViewer(); show('preview'); const info = await viewer.load(buf.slice(0)); cur = { glb: buf, meta: viewer.meta, report: null, kind: viewer.meta.source?.kind, name: name.replace(/\.glb$/i, '') }; showPreview(info); } catch (e) { show('home'); banner('Could not open this file: ' + e.message); } }
+async function openBuffer(buf, name) {
+  busy = true; $('createTitle').textContent = 'Opening…'; $('stage').textContent = 'Reading the character'; $('barFill').style.width = '40%'; $('elapsed').textContent = ''; show('create');
+  try { await ensureViewer(); const info = await viewer.load(buf.slice(0)); cur = { glb: buf, meta: viewer.meta, report: null, kind: viewer.meta.source?.kind, name: name.replace(/\.glb$/i, '') }; busy = false; showPreview(info); }
+  catch (e) { busy = false; show('home'); banner('Could not open this file: ' + e.message); }
+  finally { busy = false; $('createTitle').textContent = 'Creating your character'; }
+}
 $('openGlb').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openBuffer(await f.arrayBuffer(), f.name); };
 
 // ---------------------------------------------------------------- device test

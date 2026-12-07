@@ -66,7 +66,7 @@ export async function createPhoto(img, hooks, opts = {}) {
   t = now(); P(0.65, 'Reading depth'); chk();
   const { z, alpha: a } = await R.estimateZ(rgba, h, w, hooks.depthFn); T.depth_s = (now() - t) / 1000; sample('depth');
   t = now(); P(0.8, 'Building 3D'); chk();
-  const Lr = R.buildLayers({ data: rgba, w, h }, z, a, h, w, { cellPx: h / 230, relief: 0.115, behind: false }  // single layer: the photo path has no behind layer);
+  const Lr = R.buildLayers({ data: rgba, w, h }, z, a, h, w, { cellPx: h / 230, relief: 0.115, behind: false }); // single layer: the photo path has no behind layer
   const { V, UV, Tri } = Lr.fg, nv = V.length / 3, pix = new Float32Array(nv * 2);
   for (let v = 0; v < nv; v++) { pix[v * 2] = UV[v * 2] * (w - 1); pix[v * 2 + 1] = UV[v * 2 + 1] * (h - 1); }
   let ly0 = Infinity, ly1 = -Infinity; for (let i = 0; i < L.lm.length / 3; i++) { ly0 = Math.min(ly0, L.lm[i * 3 + 1]); ly1 = Math.max(ly1, L.lm[i * 3 + 1]); }
