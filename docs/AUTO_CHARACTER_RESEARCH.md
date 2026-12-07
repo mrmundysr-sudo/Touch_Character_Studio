@@ -70,3 +70,7 @@ Conclusion: *local* diffusion on phones is a native-app project with its own dev
 4. Device check of native diffusion runtimes on one iPhone and one Android phone. *Only after 3 shows the quality is worth it.*
 
 Nothing in this document has been validated on a physical device.
+
+
+## Addendum (Phase 3A): what was actually measured
+See `PHASE3A_REPORT.md` §3: a non-generative flow-pencil stylizer keeps identity but gives one expression; landmark warps do not produce convincing expressions from a smiling photo; untuned SD 1.5 img2img on CPU takes 83-108 s, 6.1-6.6 GB, loses identity and does not follow expression prompts. The §4 stage 2 above (landmark-driven re-posing) is therefore **downgraded from "short term" to "refinement only"**.
