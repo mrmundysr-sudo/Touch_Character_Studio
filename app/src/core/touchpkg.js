@@ -97,7 +97,7 @@ export function zipStore(files) {   // files: [{name, data:Uint8Array}]
 const slug = (s) => (s || 'character').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'character';
 
 /** Build the package for a character GLB (Uint8Array). Returns {blob, filename, info}. */
-export async function buildTouchPackage(glb, { name = 'My character', progress = () => {} } = {}) {
+export async function buildTouchPackage(glb, { name = 'My character', progress = () => {}, includeModel = true } = {}) {
   const fr = frontTextures(glb); const frames = {}; let scale = null, i = 0;
   const cache = new Map();
   for (const e of TC_EXPR) {
@@ -115,12 +115,12 @@ export async function buildTouchPackage(glb, { name = 'My character', progress =
     format: PKG_FORMAT, version: { ...PKG_VERSION }, id, name: nm, created: new Date().toISOString(),
     generator: { app: 'Touch Character Studio', app_version: fr.meta?.generator?.app_version || null, character_schema: fr.meta ? `${fr.meta.schema}/${fr.meta.version?.major}.${fr.meta.version?.minor}` : 'touch-character/legacy' },
     expressions: TC_EXPR, frames: { size: [FRAME_W, FRAME_H], anchor: 'bottom_center', files: Object.fromEntries(TC_EXPR.map(e => [e, e + '.png'])), distinct_per_expression: fr.distinct },
-    model: { file: 'character.glb', format: 'glTF 2.0 binary', sha256: glbHash, bytes: glb.byteLength, view_limit_deg: fr.meta?.view?.recommended_limit_deg ?? 35, pose_nodes: fr.distinct ? (fr.meta?.poses || []).map(p => ({ expression: SEM_TO_TC[p.semantic], node: p.node })) : [] },
+    model: !includeModel ? {} : { file: 'character.glb', format: 'glTF 2.0 binary', sha256: glbHash, bytes: glb.byteLength, view_limit_deg: fr.meta?.view?.recommended_limit_deg ?? 35, pose_nodes: fr.distinct ? (fr.meta?.poses || []).map(p => ({ expression: SEM_TO_TC[p.semantic], node: p.node })) : [] },
     features: { used: fr.meta?.features?.used || [], required: [] },
     reserved: { parts: [], rig: null, attachments: [], actions: [] },
   };
   const files = [{ name: 'manifest.json', data: enc.encode(JSON.stringify(v1, null, 1)) }, { name: 'touchchar.json', data: enc.encode(JSON.stringify(tc, null, 1)) }];
   for (const e of TC_EXPR) files.push({ name: e + '.png', data: frames[e] });
-  files.push({ name: 'character.glb', data: glb });
+  if (includeModel) files.push({ name: 'character.glb', data: glb });
   return { blob: zipStore(files), filename: `${slug(nm)}.touchcharacter`, info: tc };
 }

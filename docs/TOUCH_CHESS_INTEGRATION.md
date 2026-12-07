@@ -29,12 +29,14 @@ if r.ok:
 
 Rules for the model: height 1.0 unit, unlit materials, recommended viewing range ±35° (`m.view_limit_deg`), use a tight camera near/far (layers are ≈0.004 apart). **[verified-desktop]** pose switching, materials and rendering in Godot 4.4.1 (software GL), see `docs/phase2a/godot_runtime_poses_and_side_views.jpg`. **[unverified]** Godot 4.7.2, mobile GPUs, performance.
 
-## Proposed (not applied) Touch Chess changes
+## Applied in Phase 2B (Touch Chess `main`, commit `54a7733`)
 
-Touch Chess is a different repository; **nothing was changed there**. If you want 3D characters in Touch Chess, a reviewer would need to decide on a place for them; the smallest sketch:
+Approved by the owner on 2026-12-07 and implemented in the Touch Chess repository; details in its `docs/CHARACTERS_3D.md`.
 
-1. Add the addon folder to Touch Chess. 
-2. In `Characters.import_package`, also copy `touchchar.json` and `character.glb` (add them to `PKG_FILES`; the GLB is ≤ 96 MB, so `import_package`'s 12 MB per-file cap needs a separate limit for it).
-3. Add a 3D viewer where a 3D character is wanted.
+* `Characters.import_package` keeps `character.glb` and `touchchar.json` when the GLB has the glTF header and matches the checksum; otherwise the 2D character still imports.
+* `scripts/ui/opponent_3d.gd` (Touch Chess glue) renders the model with the vendored addon into a 480×800 transparent SubViewport; the texture replaces the opponent's 2D frame, so the existing placement, scaling, squash, parallax and Adjust View code is unchanged. The opponent turns a little with the view rotation (±30° → ±18°).
+* Automatic 2D fallback: setting off, no/invalid model, load failure, or a crash marker from a previous unfinished 3D start.
+* Export presets no longer exclude the addon (`addons/*` had excluded all addons); CI runs `test_character3d` and `test_character3d_game` on Godot 4.7.2 with a virtual display and software GL (passed in CI run 47755525467: 25 + 8 checks).
+* Not changed: 2D characters, "my portrait" avatar, gameplay, engine, networking.
 
-This sketch is untested.
+Still **unverified on a device**: GPU cost, memory, the turn direction, share-sheet/file-picker behaviour. See `PHYSICAL_DEVICE_RUNBOOK.md`.

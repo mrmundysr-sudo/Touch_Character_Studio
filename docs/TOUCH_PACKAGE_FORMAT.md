@@ -1,5 +1,7 @@
 # Touch Character package format (`.touchcharacter`), version 1.0
 
+**Status: the official Mundy Morning Studios character interchange format (owner decision, 2026-12-07).** The extension is `.touchcharacter`. Backward compatibility: every package keeps the Touch Chess v1 files, readers must ignore unknown files/keys, and `touchchar.json` carries a `version` with feature negotiation. The GLB stays the standard exchange format for tools outside our ecosystem (the Studio keeps *Export GLB*, and the GLB inside a package is a normal, unmodified GLB).
+
 The package is the **internal storage and sharing format** for characters across Mundy Morning Studios applications. The GLB remains the standard interchange format; the package wraps a GLB plus ready-to-use 2D frames so that any game, 2D or 3D, can use the same file.
 
 ## 1. Design rules
@@ -66,6 +68,14 @@ The v1 manifest (`manifest.json`) stays in every package as long as Touch Chess 
 * The addon's tests (`godot/tests/addon_test/`) install and load the package, instantiate the GLB, switch poses, check material modes and reject bad packages.
 * **Not verified:** the full Touch Chess application on a device, the Android/iOS file picker choosing the file, Godot 4.7.2 (Touch Chess's version; tests ran on 4.4.1).
 
-## 7. Naming (owner decision)
+## 7. Naming (decided)
 
-The extension `.touchcharacter` is kept because Touch Chess already uses it and its file picker filters on it. A different name (for example `.touchchar`) would break that without a Touch Chess change. Recommendation: keep `.touchcharacter`.
+The extension `.touchcharacter` is kept because Touch Chess already uses it and its file picker filters on it. A different name (for example `.touchchar`) would break that without a Touch Chess change. Decision: `.touchcharacter` is official.
+
+## 8. Storage and offline use
+
+A reader copies the files into the host app's private storage (Touch Chess: `user://characters/<id>/`; addon default: `user://touch_characters/<id>/`). Nothing refers back to the Studio or a URL, so installed characters work without the Studio and without a network connection.
+
+## 9. Optional model (2D-only packages)
+
+A package may omit `character.glb` (the Studio's *2D-only (small)* export): `touchchar.json.model` is `{}`; readers treat it as a 2D character. Touch Chess then ignores `touchchar.json`.

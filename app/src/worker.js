@@ -77,11 +77,11 @@ async function create({ bytes, mime, kind, options }) {
       hooks.matteFn = async (tile, h, w) => { // only for opaque strips: person cut-out
         if (!st.matte_person.installed) throw new m.strip.InputError('This strip has no transparent background. Install the "Person cut-out" model, or export the strip with a transparent background.');
         const rgb = new Uint8Array(w * h * 3); for (let i = 0; i < w * h; i++) { rgb[i * 3] = tile[i * 4]; rgb[i * 3 + 1] = tile[i * 4 + 1]; rgb[i * 3 + 2] = tile[i * 4 + 2]; }
-        return lazy('matte_person', (s) => m.matte.makeU2Net(ort, s), true)(rgb, h, w); };
+        return lazy('matte_person', (s) => m.matte.makeMODNet(ort, s), true)(rgb, h, w); };
       res = await m.strip.createStrip(img, hooks, options || {});
     } else {
       hooks.landmarkFn = await landmarkFn();
-      hooks.u2 = lazy('matte_person', (s) => m.matte.makeU2Net(ort, s), true);
+      hooks.u2 = lazy('matte_person', (s) => m.matte.makeMODNet(ort, s), true);
       if (st.matte_object.installed) hooks.isnet = lazy('matte_object', (s) => m.matte.makeISNet(ort, s), true);
       res = await m.photo.createPhoto(img, hooks, options || {});
     }

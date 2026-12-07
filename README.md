@@ -10,8 +10,9 @@ python3 app/serve.py --port 8000 --models prototype/models     # open http://loc
 ```
 Import a five-expression strip (or a single photo) → create → rotate and switch expressions → export a standard **GLB**. Everything runs in the browser/WASM on your device: no accounts, no uploads, no telemetry. On a phone, see [`docs/DEVICE_TESTING.md`](docs/DEVICE_TESTING.md). Details: [`app/README.md`](app/README.md).
 
-* **Direct URL (after the owner enables Pages → Source: GitHub Actions; not yet confirmed live):** https://mrmundysr-sudo.github.io/Touch_Character_Studio/
+* **Direct URL (NOT live yet: the deploy fails until the owner sets Settings → Pages → Source: GitHub Actions):** https://mrmundysr-sudo.github.io/Touch_Character_Studio/
 * Phase 2A: [`docs/PHASE2A_REPORT.md`](docs/PHASE2A_REPORT.md) · package format [`docs/TOUCH_PACKAGE_FORMAT.md`](docs/TOUCH_PACKAGE_FORMAT.md) · Touch Chess [`docs/TOUCH_CHESS_INTEGRATION.md`](docs/TOUCH_CHESS_INTEGRATION.md) · Godot addon [`godot/`](godot) · licences [`docs/MODEL_LICENSING.md`](docs/MODEL_LICENSING.md) · direction [`docs/PRODUCT_DIRECTION.md`](docs/PRODUCT_DIRECTION.md)
+* Phase 2B: [`docs/PHASE2B_REPORT.md`](docs/PHASE2B_REPORT.md) · phone → Touch Chess runbook [`docs/PHYSICAL_DEVICE_RUNBOOK.md`](docs/PHYSICAL_DEVICE_RUNBOOK.md) · segmentation models [`docs/SEGMENTATION_MODELS.md`](docs/SEGMENTATION_MODELS.md) · automatic-creation research [`docs/AUTO_CHARACTER_RESEARCH.md`](docs/AUTO_CHARACTER_RESEARCH.md). Touch Chess now renders 3D characters (its `main`, `docs/CHARACTERS_3D.md`).
 * Character file format, versioning and backward compatibility: [`docs/CHARACTER_FORMAT.md`](docs/CHARACTER_FORMAT.md)
 * How arms/hands, rigging, attachment points, standard actions and ±60° side views will plug in later (design only, not implemented): [`docs/FUTURE_CAPABILITIES.md`](docs/FUTURE_CAPABILITIES.md)
 

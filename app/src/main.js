@@ -10,13 +10,14 @@ const diag = new Diagnostics(), sampler = new MemorySampler();
 // Careful memory mode: on by default for phones that report <= 4 GB or are iOS (unverified heuristic); ?careful=0/1 overrides.
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const careful = qs.has('careful') ? qs.get('careful') === '1' : (isIOS || (navigator.deviceMemory && navigator.deviceMemory <= 4) || false);
+let lastInput = null;   // copy of the last creation input, so a failed run can be retried without re-picking the file
 let viewer = null, cur = null, kind = 'strip', worker = null, modelState = {}, view = 'home', busy = false;
 
 // ---------------------------------------------------------------- helpers
 const fmtMB = (b) => (b / 1048576).toFixed(b > 1e7 ? 0 : 1) + ' MB';
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/^(\d{8})/, '$1-');
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-function banner(msg) { const b = $('banner'); b.hidden = !msg; b.textContent = msg || ''; }
+function banner(msg, action) { const b = $('banner'); b.hidden = !msg; b.textContent = msg || ''; if (msg && action) { const a = document.createElement('button'); a.className = 'ghost sm'; a.style.marginLeft = '8px'; a.textContent = action.label; a.onclick = action.run; b.appendChild(a); } }
 function show(v) { view = v; document.querySelectorAll('.view').forEach(e => { e.hidden = e.id !== 'view-' + v; }); document.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.dataset.view === (v === 'create' || v === 'preview' ? 'home' : v))); if (v === 'preview' && viewer) viewer.resize(); }
 document.querySelectorAll('.nav').forEach(b => b.onclick = () => { if (!busy) { show(b.dataset.view); if (b.dataset.view === 'library') renderLibrary(); if (b.dataset.view === 'test') renderSys(); } });
 
@@ -84,11 +85,17 @@ function runWorker(bytes, type, k, onProgress) {
     w.postMessage({ type: 'create', bytes, mime: type, kind: k, options: {} }, [bytes]);
   });
 }
+/** Recovery: release the preview's GPU/CPU resources (the biggest memory holders besides the worker), then run the same input again. */
+async function retryLast() {
+  if (!lastInput || busy) return; const li = lastInput; banner('');
+  try { if (viewer) { viewer.scene.remove(viewer.group); viewer.dispose(viewer.group); viewer.group = null; } cur = null; } catch (e) {}
+  await new Promise(r => setTimeout(r, 400)); await runCreate(li.bytes.slice(0), li.type, li.k, li.name);
+}
 async function runCreate(bytes, type, k, name, { quiet = false } = {}) {
   busy = true; $('createTitle').textContent = 'Creating your character'; show('create'); const t0 = performance.now(); $('barFill').style.width = '0%'; $('stage').textContent = 'Starting…';
   const run = diag.beginRun({ type: 'create', requested_kind: k, input: { name, bytes: bytes.byteLength }, cross_origin_isolated: !!self.crossOriginIsolated });
   sampler.start(); const timer = setInterval(() => { $('elapsed').textContent = `${((performance.now() - t0) / 1000).toFixed(0)} s`; }, 500);
-  const size = bytes.byteLength;
+  const size = bytes.byteLength; if (!quiet) lastInput = { bytes: bytes.slice(0), type, k, name };
   try {
     const d = await runWorker(bytes, type, k, (p) => { if (p.message) { $('barFill').style.width = (p.fraction * 100).toFixed(0) + '%'; $('stage').textContent = p.message; diag.stage(p.message); } });
     clearInterval(timer); const mem = sampler.stop(); const wall = (performance.now() - t0) / 1000;
@@ -99,7 +106,9 @@ async function runCreate(bytes, type, k, name, { quiet = false } = {}) {
     busy = false; showPreview(info); return cur;
   } catch (e) {
     clearInterval(timer); sampler.stop(); busy = false; const rec = diag.endRun({ ok: false, error: e.message, input_error: !!e.input });
-    show('home'); banner(e.input ? e.message : `Something went wrong: ${e.message}`); if (!e.input) console.error(e); return null;
+    show('home'); if (e.input) banner(e.message);
+    else { console.error(e); banner(`Processing did not finish (${e.message}). Nothing was saved and the app is still usable. If this was a memory problem, close other tabs/apps first.`, lastInput ? { label: 'Free memory and retry', run: retryLast } : null); }
+    return null;
   }
 }
 $('cancelBtn').onclick = () => { if (worker) { worker.postMessage({ type: 'cancel' }); $('stage').textContent = 'Cancelling…'; const w = worker; setTimeout(() => { if (worker === w) { w.terminate(); worker = null; busy = false; diag.endRun({ ok: false, error: 'cancelled' }); show('home'); } }, 4000); } };
@@ -119,16 +128,18 @@ function showPreview(info) {
 $('adv').onchange = (e) => viewer.setLimit(e.target.checked); $('resetView').onclick = () => viewer.resetView();
 const fname = () => `${cur.name}-${stamp()}.glb`;
 $('exportBtn').onclick = () => { download(new Blob([cur.glb], { type: 'model/gltf-binary' }), fname()); $('exportMsg').textContent = 'Saved. The GLB opens in Blender, three.js, Babylon.js, Godot, Unity and most 3D viewers.'; };
-$('pkgBtn').onclick = async () => {
-  if (!cur) return; const b = $('pkgBtn'); b.disabled = true;
+async function exportPackage(includeModel) {
+  if (!cur) return; const b = $(includeModel ? 'pkgBtn' : 'pkg2dBtn'); b.disabled = true;
   try {
     const glb = cur.glb instanceof Uint8Array ? cur.glb : new Uint8Array(cur.glb);
-    const r = await buildTouchPackage(glb, { name: cur.name, progress: m => { $('exportMsg').textContent = 'Preparing package: ' + m; } });
+    const r = await buildTouchPackage(glb, { name: cur.name, includeModel, progress: m => { $('exportMsg').textContent = 'Preparing package: ' + m; } });
     const f = new File([r.blob], r.filename, { type: 'application/zip' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Touch character' }); $('exportMsg').textContent = 'Shared ' + r.filename; return; } catch (e) { if (e.name === 'AbortError') { $('exportMsg').textContent = 'Share cancelled.'; return; } } }
     download(r.blob, r.filename); $('exportMsg').textContent = `Saved ${r.filename} (${fmtMB(r.blob.size)}). In Touch Chess: Characters → Import package…`;
   } catch (e) { $('exportMsg').textContent = 'Package export failed: ' + e.message; } finally { b.disabled = false; }
-};
+}
+$('pkgBtn').onclick = () => exportPackage(true);
+$('pkg2dBtn').onclick = () => exportPackage(false);
 $('shareBtn').onclick = async () => { const f = new File([cur.glb], fname(), { type: 'model/gltf-binary' }); try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Touch character' }); else $('exportMsg').textContent = 'Sharing files is not supported here. Use Export.'; } catch (e) { if (e.name !== 'AbortError') $('exportMsg').textContent = 'Share failed: ' + e.message; } };
 $('newBtn').onclick = () => { show('home'); };
 $('saveBtn').onclick = async () => { try { const thumb = await thumbOf(); await lib.put({ id: Date.now() + '', name: cur.name, created: Date.now(), kind: cur.kind, size: cur.glb.byteLength, blob: new Blob([cur.glb], { type: 'model/gltf-binary' }), thumb }); $('exportMsg').textContent = 'Saved to the library.'; } catch (e) { $('exportMsg').textContent = 'Could not save (storage full?): ' + e.message; } };

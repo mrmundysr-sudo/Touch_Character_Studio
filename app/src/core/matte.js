@@ -1,4 +1,4 @@
-// Subject cut-out: U²-Net human segmentation (Apache-2.0) intersected with a hole-filled IS-Net mask (drops background
+// Subject cut-out: MODNet portrait matting (Apache-2.0; replaced U²-Net human seg in Phase 2B) (U²-Net kept for old setups) intersected with a hole-filled IS-Net mask (drops background
 // objects such as flags).  Port of prototype/touch_proto.matte*/touch_pipeline.refine_matte.
 import * as I from './imgops.js';
 
@@ -11,6 +11,17 @@ export function makeU2Net(ort, session) {
     const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, S, S]) });
     const t = out[session.outputNames[0]]; const y = minmax(t.data.subarray(0, S * S)); t.dispose?.();
     const a = I.resizeF32(y, S, S, h, w, 'cubic'); for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, a[i])); return a;
+  };
+}
+/** MODNet portrait matting (Apache-2.0 code and weights; docs/SEGMENTATION_MODELS.md). Soft alpha, 512 px short side, multiples of 32. */
+export function makeMODNet(ort, session) {
+  return async (rgb, h, w) => {
+    const sc = 512 / Math.min(h, w), W = Math.max(32, Math.floor(Math.round(w * sc) / 32) * 32), H = Math.max(32, Math.floor(Math.round(h * sc) / 32) * 32);
+    const r = I.resizeU8(rgb, h, w, 3, H, W, 'area'), x = new Float32Array(3 * H * W);
+    for (let i = 0; i < H * W; i++) for (let c = 0; c < 3; c++) x[c * H * W + i] = (r[i * 3 + c] / 255 - 0.5) / 0.5;
+    const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, H, W]) });
+    const t = out[session.outputNames[0]]; const y = Float32Array.from(t.data.subarray(0, H * W)); t.dispose?.();
+    const a = I.resizeF32(y, H, W, h, w, 'cubic'); for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, a[i])); return a;
   };
 }
 export function makeISNet(ort, session) {

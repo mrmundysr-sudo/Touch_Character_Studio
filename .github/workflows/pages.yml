@@ -4,7 +4,7 @@
 #
 # Build and publish are separate jobs (publish can be re-run without rebuilding).
 # Only models whose licence is cleared for redistribution are hosted (see docs/MODEL_LICENSING.md):
-#   Depth Anything V2 Small (Apache-2.0) and the MediaPipe Face Landmarker (Apache-2.0).
+#   Depth Anything V2 Small, MODNet portrait matting and the MediaPipe Face Landmarker (all Apache-2.0).
 # Every file is verified against the SHA-256 pinned below before it is published.
 name: pages
 on:
@@ -20,14 +20,20 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
     steps:
       - uses: actions/checkout@v4
+      - name: Try to enable Pages (works only if the token may; otherwise the owner enables it in Settings -> Pages)
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Restore model cache
         id: mc
         uses: actions/cache@v4
         with:
           path: models-cache
-          key: models-v1-afb6a5c2-64184e22
+          key: models-v2-afb6a5c2-64184e22-07c308cf
       - name: Fetch and verify hosted models
         run: |
           set -euo pipefail
@@ -38,6 +44,7 @@ jobs:
             echo "$3  models-cache/$2" | sha256sum -c -
           }
           get https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx depth_small_fp32.onnx afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c
+          get https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx modnet_fp32.onnx 07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9
           get https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task face_landmarker.task 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
       - name: Assemble site
         run: |

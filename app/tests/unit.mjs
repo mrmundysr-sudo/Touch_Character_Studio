@@ -47,4 +47,10 @@ const glbJson = (p) => { const b = fs.readFileSync(p); const jl = b.readUInt32LE
   const ft = tp.frontTextures(new Uint8Array(fs.readFileSync(path.join(root, 'docs/samples/strip4_phase1b.glb')))); ok(ft.distinct && tp.TC_EXPR.every(e => ft.png[e]?.length > 1000), 'five distinct front textures found (legacy file)');
   const z = await tp.zipStore([{ name: 'a.txt', data: new TextEncoder().encode('hello') }, { name: 'b.bin', data: new Uint8Array([1, 2, 3]) }]).arrayBuffer();
   fs.writeFileSync('/tmp/_tc.zip', Buffer.from(z)); const r = zlib.spawnSync('python3', ['-c', "import zipfile;z=zipfile.ZipFile('/tmp/_tc.zip');assert z.testzip() is None;assert z.read('a.txt')==b'hello' and z.read('b.bin')==bytes([1,2,3]);print('ok')"]); ok(r.status === 0, 'zip written by zipStore is a valid zip (Python zipfile reads and CRC-checks it)'); }
+// --- full package build (strip fixture): 3D package and 2D-only package
+{ const tp = await import('../src/core/touchpkg.js'); const glb = new Uint8Array(fs.readFileSync(path.join(root, 'docs/samples/strip4_phase1b.glb')));
+  for (const [inc, label] of [[true, '3D'], [false, '2D-only']]) {
+    const r = await tp.buildTouchPackage(glb, { name: 'Unit Test', includeModel: inc }); fs.writeFileSync('/tmp/_pkg.zip', Buffer.from(await r.blob.arrayBuffer()));
+    const q = require('child_process').spawnSync('python3', ['-c', `import zipfile,json;z=zipfile.ZipFile('/tmp/_pkg.zip');assert z.testzip() is None;n=set(z.namelist());t=json.loads(z.read('touchchar.json'));assert ('character.glb' in n)==${inc ? 'True' : 'False'};assert (t['model'].get('file')=='character.glb')==${inc ? 'True' : 'False'};assert t['version']['major']==1 and t['features']['required']==[];print('ok')`]);
+    ok(q.status === 0, `${label} package is valid (manifest.json + touchchar.json + 5 frames${inc ? ' + character.glb' : ', no model'})`, (q.stderr || '').toString().slice(-150)); } }
 console.log(fails ? `\n${fails} FAILED` : '\nall unit tests passed'); process.exit(fails ? 1 : 0);

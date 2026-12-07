@@ -8,6 +8,8 @@
 | `TouchCharacter` | `load_dir(dir)`, `get_texture(expression)` (480×800), `has_model()`, `instantiate_model()` |
 | `TouchCharacterModel` | `Node3D` that loads the GLB at run time (`GLTFDocument`), shows one pose at a time, `set_pose(expr, animate)` with the Studio's squash transition, `visible_aabb()` |
 
+**Game-neutral by design.** The addon knows nothing about chess or any particular game: it handles packages, textures and a posable model. Game-specific glue (placement, camera, fallbacks, settings) belongs in the game: Touch Chess's is `scripts/ui/opponent_3d.gd`. The five expression ids are the only shared vocabulary. Keep the copy inside a game byte-identical to this folder.
+
 Format: `docs/TOUCH_PACKAGE_FORMAT.md`. Touch Chess usage: `docs/TOUCH_CHESS_INTEGRATION.md`.
 
 ## Tests (headless Godot 4.4.1; needs a package made by the Studio)

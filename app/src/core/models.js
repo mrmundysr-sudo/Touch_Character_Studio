@@ -4,8 +4,8 @@ const HF = 'https://huggingface.co/';
 export const MODELS = {
   depth: { file: 'depth_small_fp32.onnx', bytes: 99060839, sha256: 'afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c', needed_for: ['strip', 'photo'],
     label: 'Depth (Depth Anything V2 Small, Apache-2.0)', urls: ['models/depth_small_fp32.onnx', HF + 'onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx'] },
-  matte_person: { file: 'u2net_human_seg.onnx', bytes: 175997641, sha256: '01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c', needed_for: ['photo'],
-    label: 'Person cut-out (U²-Net human segmentation, Apache-2.0 code)', license_status: 'weights provenance unconfirmed: not hosted by the Studio (docs/MODEL_LICENSING.md)', urls: ['models/u2net_human_seg.onnx', HF + 'skillsafe-ai/u2net-human-seg/resolve/main/u2net_human_seg.onnx', HF + 'daniellew77/u2net_human_seg/resolve/main/u2net_human_seg.onnx'] },
+  matte_person: { file: 'modnet_fp32.onnx', bytes: 25888640, sha256: '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9', needed_for: ['photo'],
+    label: 'Person cut-out (MODNet portrait matting, Apache-2.0 code and weights)', urls: ['models/modnet_fp32.onnx', HF + 'Xenova/modnet/resolve/main/onnx/model.onnx'] },
   matte_object: { file: 'isnet-general-use.onnx', bytes: 178648008, sha256: '60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a', needed_for: ['photo'], optional: true,
     label: 'Background-object remover (IS-Net general use, Apache-2.0 code)', urls: ['models/isnet-general-use.onnx'], license_status: 'unconfirmed: import-only, never hosted or auto-downloaded (docs/MODEL_LICENSING.md)' },
   face: { file: 'face_landmarker.task', bytes: 3758596, sha256: '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff', needed_for: ['photo'],
