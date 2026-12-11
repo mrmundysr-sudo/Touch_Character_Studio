@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Touch One invitation</title>
+<style>
+:root{color-scheme:dark}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#1b1512;color:#f4e3c7;font:1.1rem system-ui}
+main{margin:1rem;padding:1.5rem;max-width:27rem;background:#2e211b;border:1px solid #a5784b;border-radius:1rem}
+h1{margin:0;font-family:Georgia,serif;color:#ffc87a}.code{font-weight:700;font-size:2rem;letter-spacing:.15em}
+button{font:inherit;padding:.8rem 1rem;background:#ffc87a;color:#211611;border:0;border-radius:.6rem;cursor:pointer}
+small{display:block;line-height:1.5;color:#dbc7ab} [hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<h1>Touch One</h1>
+<p id="message">This invitation is missing a valid Touch One room code.</p>
+<p id="code" class="code" hidden></p>
+<section id="join" hidden>
+<button id="copy" type="button">Copy invitation</button>
+<p>Open the Touch One beta and choose <b>Play Anywhere → Join a game → Paste invitation</b>. You can also type the room code above.</p>
+<p id="status" role="status"></p>
+<small>Don't have the beta? Ask your friend for the Android build or an iPhone TestFlight invite. No Touch One account is needed.</small>
+</section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const parts = location.hash.slice(1).split("/");
+  if (parts.length < 2 || parts.length > 3 || parts[0] !== "touch-one") return;
+  let code;
+  try { code = decodeURIComponent(parts[1]).toUpperCase().replace(/[\s\u2010-\u2014-]/gu, ""); }
+  catch (_) { return; }
+  const key = parts[2] || "";
+  if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/.test(code) ||
+      (parts.length === 3 && !/^[A-Za-z0-9_-]{22}$/.test(key))) return;
+  const el = id => document.getElementById(id);
+  el("message").textContent = "A friend invited you to play Touch One.";
+  el("code").textContent = code.slice(0, 4) + "-" + code.slice(4);
+  el("code").hidden = false;
+  el("join").hidden = false;
+  el("copy").addEventListener("click", async () => {
+    const invite = location.origin + location.pathname + "#touch-one/" + code + (key ? "/" + key : "");
+    try {
+      await navigator.clipboard.writeText(invite);
+      el("status").textContent = "Copied. Switch to Touch One, then tap Paste invitation.";
+    } catch (_) {
+      el("status").textContent = "Copy this page's address or type the room code into Touch One.";
+    }
+  });
+})();
+</script></body></html>
